@@ -1,6 +1,6 @@
 # Results: shared long-term memory for fullsend agents
 
-This file holds the per-issue figures behind [README.md](README.md). The raw numbers for every run are in [data/](data/).
+This file holds the per-issue figures behind [README.md](README.md). The raw numbers for every run are in [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data).
 
 ## Every issue
 

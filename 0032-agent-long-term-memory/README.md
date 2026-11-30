@@ -46,7 +46,7 @@ Each side merged its own fixes, so the code drifted apart a little over the expe
 - failed tool calls;
 - how often agents ran into a problem that a stored lesson already described.
 
-The numbers come from the GitHub Actions jobs, the run transcripts in each run's artifacts, and the OpenTelemetry trace fullsend records for each agent run. The tracing server is not public; the figures taken from it are in [data/](data/). For 81 of the 82 agent runs, the trace's token, tool-call and failure counts equal the transcript sums. For the other, the transcripts hold 49 fewer output tokens than the trace, which matches that run's own final total, so the trace's figure is used. Retro runs are reported separately.
+The numbers come from the GitHub Actions jobs, the run transcripts in each run's artifacts, and the OpenTelemetry trace fullsend records for each agent run. The tracing server is not public; the figures taken from it are in [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data). For 81 of the 82 agent runs, the trace's token, tool-call and failure counts equal the transcript sums. For the other, the transcripts hold 49 fewer output tokens than the trace, which matches that run's own final total, so the trace's figure is used. Retro runs are reported separately.
 
 **Two sets of memory instructions.** The first two issues ran with the first instructions. They asked agents to search memory at the start and again when a check failed, and to check what they recalled against the code. In practice agents searched once, at the start, and the review orchestrator not at all. After those runs we changed the instructions once and then froze them for the remaining five issues. The revised instructions ask every agent to search for the task's subject and for the limits of its own sandbox at the start, and to plan around a known limit instead of re-running a step that cannot work. Both are quoted in full in [RESULTS.md](RESULTS.md#the-memory-instructions).
 
@@ -68,7 +68,7 @@ The numbers come from the GitHub Actions jobs, the run transcripts in each run's
 
 ![Each issue's two copies, one row each, from the issue to the review agent's last verdict. Each bar is one agent run: triage, code, review or fix.](timelines.png)
 
-A still of the first figure in [timelines.html](timelines.html), which adds zoom, a replay, a link from every bar to its run, and one figure per issue with each run's memory calls, known problems and retro.
+A still of the first figure in [timelines.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/timelines.html), which adds zoom, a replay, a link from every bar to its run, and one figure per issue with each run's memory calls, known problems and retro.
 
 ### Where the saving came from
 
@@ -76,7 +76,7 @@ A still of the first figure in [timelines.html](timelines.html), which adds zoom
 
 | Review runs | Briefs through files | Main agent's output tokens (median) | Main agent's time (median) |
 |---|---|---:|---:|
-| 10 with memory, revised instructions | all 10 | 14,694 | 3m 08s |
+| 10 with memory, revised instructions | all 10 | 14,694 | 3m 07s |
 | 17 others: 14 without memory, 3 with the first instructions | 1 of 17 | 50,248 | 7m 17s |
 
 The one review without memory that used files [found the technique on its own](https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45418944781). So the technique does not need memory, but memory made every review use it. The review that recorded it was reviewing a follow-up pull request that only the memory repository had, so it is not one of the compared runs.
@@ -120,9 +120,9 @@ If fullsend offers memory, this experiment suggests five rules:
 | Path | Contents |
 |---|---|
 | [RESULTS.md](RESULTS.md) | Per-issue results, the review comparison, known problems, retros, and the memory instructions |
-| [data/](data/) | One JSON file per issue, with every run's tokens, cost, job time, tool calls, failed calls and memory calls; [review-runs.json](data/review-runs.json) with the review orchestrator's figures for all 27 review runs; [known-problems.json](data/known-problems.json) with each problem, the lessons that describe it, and every matching command |
-| [timelines.html](timelines.html) | Each issue's two pipelines side by side, drawn from the GitHub record and [data/](data/): one figure for all issues, and one per issue with each run's memory calls, known problems and retro |
-| [results.html](results.html) | The figures in [data/](data/) as charts and tables |
+| [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data) | One JSON file per issue, with every run's tokens, cost, job time, tool calls, failed calls and memory calls; [review-runs.json](data/review-runs.json) with the review orchestrator's figures for all 27 review runs; [known-problems.json](data/known-problems.json) with each problem, the lessons that describe it, and every matching command |
+| [timelines.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/timelines.html) | Each issue's two pipelines side by side, drawn from the GitHub record and [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data): one figure for all issues, and one per issue with each run's memory calls, known problems and retro |
+| [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html) | The figures in [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data) as charts and tables |
 | [timelines.png](timelines.png) | A still of the first figure in timelines.html |
 
 GitHub shows the two HTML files only as source: download them, or open them from a clone, in a browser.
