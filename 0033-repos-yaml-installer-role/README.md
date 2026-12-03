@@ -125,7 +125,68 @@ not commit tokens, PEMs, App IDs or the sandbox org name.
 
 ## Results
 
-Not started.
+### H1: mint unit tests (2026-12-03)
+
+These results come from unit tests in `internal/mintcore` with signed test
+tokens and a fake GitHub API. They are not yet confirmed with real GitHub
+OIDC tokens. The sandbox run must do that.
+
+Branch: `experiment/0033-mint-installer-binding` in fullsend, from
+`a94db02e7`. Tests: `internal/mintcore/role_policy_test.go`.
+
+| ID | Unchanged mint | Fix A: binding, events, default branch | Fix B: binding, environment |
+|----|----------------|----------------------------------------|-----------------------------|
+| H1a | Not supported. `reusable-dispatch.yml` receives `installer`/`write`. | Confirmed. Only the bound workflow file receives the token. | Confirmed. Only the bound workflow file receives the token. |
+| H1b | Not supported. A pull request run, a feature branch push and a manual run all receive `installer`/`write`. | Confirmed. The mint refuses `pull_request`, `workflow_dispatch`, a push to another branch and a tag. It accepts a push to the default branch. | Partly. The mint checks only the environment name. The deployment branch policy of the repository limits the branch. The mint cannot see that policy. |
+| H1c | Confirmed, with one exception. See below. | Same. | Same. |
+
+**The change.** A new setting, `ROLE_LEVEL_POLICY`, binds a role and level to
+full workflow paths, for example
+`fullsend-ai/fullsend/.github/workflows/reusable-repos-apply.yml`. Roles and
+levels without a policy do not change. The `Claims` type reads three more
+claims: `event_name`, `ref` and `environment`. Both the GCP verifier and the
+JWKS verifier decode the full token, so no verifier change is necessary.
+
+**Size.** The total is 161 lines of code without comments, plus 3 lines in
+`Claims` and 7 lines in the handler:
+
+- Shared part (policy type, parser, workflow binding, enforcement): about
+  84 lines.
+- Event check (fix A): about 10 lines.
+- Default-branch check (fix A): 66 lines. The OIDC token does not contain
+  the default branch. Thus each `installer`/`write` request costs one more
+  App JWT, one installation lookup, one `metadata: read` token and one
+  repository read.
+- Environment check (fix B): 3 lines and no API call.
+
+The GCP mint embeds each mint source file. A new file must also go into the
+embed list in `internal/dispatch/gcf/provisioner.go` and into its test. The
+GCP, standalone and Cloudflare Worker (WASM) mints all build.
+
+**Finding 1: a repository can let another repository receive the token.**
+A request from repository A for repository B is not refused at once. The
+mint first reads `FULLSEND_FOREIGN_INSTALLER_REPOS` on repository B
+(ADR 0083). If B lists A, A receives `installer`/`write` for B. ADR 0101
+says that the workflow does not apply a manifest to other repositories.
+That is true only when no repository sets this variable. The ADR must name
+this opt-in, or the mint must refuse foreign grants for the `installer`
+role.
+
+**Finding 2: fix B depends on settings that the mint cannot see.** When a
+job names an environment that does not exist, GitHub makes the environment
+with no protection rules. A person with admin rights can also remove the
+branch policy. In both cases, any branch and any event receive the token.
+Fix B is safe only if install makes the environment first and nobody
+changes it. The sandbox run must confirm this behavior.
+
+**Finding 3: the read level is not bound.** The dispatch workflow can still
+receive `installer`/`read` from a pull request. This is correct for the dry
+run, but the read level can read the names of the repository's secrets and
+variables. H6 must decide if `secrets: read` is necessary.
+
+**Preliminary recommendation.** Use fix A for `write`. It does not depend on
+repository settings, and its cost occurs only for `installer`/`write`
+requests, which are rare. Fix B can be an added check, not the only check.
 
 ## Conclusion
 
