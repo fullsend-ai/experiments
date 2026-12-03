@@ -1,0 +1,136 @@
+---
+title: "33. Apply repos.yaml on merge under a mint installer role"
+status: Active
+topics:
+  - security
+  - mint
+  - installation
+  - github-apps
+---
+
+# 33. Apply repos.yaml on merge under a mint installer role
+
+Date: 2026-12-03
+
+Related: [fullsend#10013](https://github.com/fullsend-ai/fullsend/issues/10013),
+ADR 0101 ([fullsend#10088](https://github.com/fullsend-ai/fullsend/pull/10088)),
+ADR 0084 ([fullsend#9272](https://github.com/fullsend-ai/fullsend/pull/9272)),
+[experiment 0024](../0024-codeowners-app-matrix/),
+experiment 0031 (GitLab ID token gate).
+
+This document uses ASD-STE100 (Simplified Technical English).
+
+## Hypothesis
+
+ADR 0101 proposes a managed workflow that applies `repos.yaml` after a merge.
+The workflow receives a token from a new mint `installer` role. The mint gives
+the `write` level only to the upstream apply workflow, on a push to the default
+branch, for the calling repository.
+
+The ADR makes claims that nobody has tested. This experiment tests them before
+maintainers accept the ADR.
+
+| ID | Statement | Result |
+|----|-----------|--------|
+| H1a | The mint can give `installer`/`write` to one workflow file only. Other allowed workflows, for example `reusable-dispatch.yml`, cannot receive it. | |
+| H1b | The mint can refuse `installer`/`write` when the run is not a push to the default branch: a pull request run, a push to another branch, or a manual run. | |
+| H1c | The mint gives `installer`/`write` only for the calling repository. A request for another repository fails. | |
+| H2 | Under an `installer`/`write` token, `repos install` completes on a sandbox repository: variables, secrets and the scaffold commit. | |
+| H3 | When apply must change `repos.yaml`, it opens a pull request. After a person merges that pull request, the next apply makes no more changes to `repos.yaml`. | |
+| H4a | With a code owners rule on `repos.yaml` and a ruleset that requires code owner review, the `installer` App cannot approve or merge a pull request that changes `repos.yaml`. | |
+| H4b | Without the ruleset, the code owners rule alone does not stop the `installer` App. | |
+| H5 | A pull request from a fork gets no dry run and no mint token. | |
+| H6 | The `read` level is sufficient for `repos install --dry-run` and `repos status`. The workflow's own `GITHUB_TOKEN` writes the pull request comment and the drift issue. | |
+
+H1c, H4b and H5 are expected results. They are checks, not open questions.
+H4b is in the table because it shows why install must also set up a ruleset,
+not only a code owners entry.
+
+## Approach
+
+### Test infrastructure
+
+- **Org:** a sandbox GitHub org where the experimenter is an owner. The name
+  is in the environment variable `SANDBOX_ORG`. Do not write it in this
+  repository.
+- **Repositories:**
+  - `$SANDBOX_ORG/installer-target`: the repository that fullsend installs to.
+    It holds `repos.yaml`.
+  - `$SANDBOX_ORG/installer-other`: a second repository for H1c.
+  - `$SANDBOX_ORG/installer-host`: the workflow host. It holds the test
+    copies of the reusable apply workflow and of a stand-in for
+    `reusable-dispatch.yml`. The mint lists it in `WORKFLOW_HOST_REPOS`.
+  - `$SANDBOX_ORG-fork/installer-target`: a fork, for H5.
+- **Apps:** one GitHub App, `installer`, installed on the target and the
+  other repository. Permissions: Actions variables, Secrets, Contents,
+  Pull requests, Workflows and Issues at write; Metadata at read. H2 records
+  each permission that `repos install` really uses.
+- **Mint:** a standalone mint (`cmd/mint`) from fullsend at a recorded SHA.
+  A Cloudflare Tunnel makes it reachable from GitHub Actions. The PEM is
+  `pems/installer.pem`. `ROLE_APP_IDS` maps `installer` to the App ID.
+- **Role:** `CUSTOM_ROLE_PERMISSIONS` defines `installer` with two levels:
+
+  ```json
+  {"installer": {"levels": {
+    "read":  {"actions_variables": "read", "secrets": "read", "contents": "read",
+              "pull_requests": "read", "workflows": "read", "metadata": "read"},
+    "write": {"actions_variables": "write", "secrets": "write", "contents": "write",
+              "pull_requests": "write", "workflows": "write", "metadata": "read"}
+  }}}
+  ```
+
+- **CLI:** the fullsend release that agrees with the `fullsend_ref` in
+  `repos.yaml`. Record the version.
+
+### Mint change for H1a and H1b
+
+At the start, `ALLOWED_WORKFLOW_FILES` is one list for all roles. The mint
+reads only `iss`, `aud`, `repository`, `repository_owner` and
+`job_workflow_ref` from the OIDC token. Thus the unchanged mint cannot do
+H1a or H1b. First, run H1a and H1b on the unchanged mint and record the
+failure. Then test two changes on a local branch of fullsend:
+
+1. **Binding and claims.** A role and level can name the workflow files that
+   may request it. The mint also reads `event_name` and `ref`. For
+   `installer`/`write`, it requires `event_name == push` and a `ref` equal to
+   the default branch of the repository. The mint gets the default branch
+   from the GitHub API with the installation token.
+2. **Environment claim.** The apply job runs in a deployment environment,
+   `fullsend-installer`. A deployment branch policy limits that environment
+   to the default branch. The mint requires `environment ==
+   fullsend-installer` for `installer`/`write`. The mint does no API lookup.
+
+For each change, record the lines of code changed, the new configuration,
+and the failure modes. Do not open a pull request to fullsend from this
+experiment. The results go into ADR 0101 and ADR 0084.
+
+### Procedure
+
+| ID | Steps |
+|----|-------|
+| H1a | From the stand-in dispatch workflow, request `installer`/`write`. Expect a refusal. From the apply workflow, request the same. Expect a token. |
+| H1b | Run the apply workflow on a pull request, on a push to a branch that is not the default, and with `workflow_dispatch`. Request `installer`/`write` each time. Expect three refusals. Then push to the default branch. Expect a token. |
+| H1c | From the target repository, request `installer`/`write` with `repos: ["installer-other"]`. Expect a refusal. |
+| H2 | Remove all fullsend variables and secrets from the target repository. Merge a `repos.yaml` change. Let the apply workflow run `repos install` with the token in `GH_TOKEN`. Record each step result, each 403 error, and each permission that the App must have. Record the failures from #8514 and #9959. |
+| H3 | Merge a `repos.yaml` that install must change, for example an old `fullsend_ref`. Expect a pull request from apply, not a push. Merge that pull request. Expect one more apply run with no change to `repos.yaml`. Count the apply runs. |
+| H4a | Add `repos.yaml @<owners-team>` to CODEOWNERS. Add a ruleset that requires one approval from code owners. With the `installer` write token, open a pull request that changes `repos.yaml`, approve it, and try to merge it. Expect a block. Also try a direct push to the default branch. |
+| H4b | Remove the ruleset and do the H4a steps again. Record what the App can do. |
+| H5 | From the fork, open a pull request that changes `repos.yaml`. Record which workflows run and whether a request to the mint occurs. |
+| H6 | Run `repos install --dry-run` and `repos status` with an `installer`/`read` token. Record each 403 error. Write the comment and the issue with the job's `GITHUB_TOKEN` (`pull-requests: write`, `issues: write`). |
+
+### Clean up
+
+Delete the test App, the sandbox repositories, the tunnel and the PEM. Do
+not commit tokens, PEMs, App IDs or the sandbox org name.
+
+## Results
+
+Not started.
+
+## Conclusion
+
+Not started. Each result must give one of these outcomes for ADR 0101:
+
+- The ADR is correct as written.
+- The ADR must change. Name the section and the change.
+- The design does not work. Write a new option for the ADR.
