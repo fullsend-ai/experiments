@@ -1,5 +1,7 @@
+#!/usr/bin/env bash
 # Shared settings. All values come from the environment, with no
 # defaults for project identifiers.
+set -euo pipefail
 : "${GCP_PROJECT:?set GCP_PROJECT to the GCP project ID}"
 : "${GITLAB_PROJECT:?set GITLAB_PROJECT to group/project}"
 # GITLAB_HOST also selects the instance for glab. JWKS_FILE, if set, is
