@@ -2,195 +2,288 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memory experiment results</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PjkO/dJIzbhWPP6mnUTbagoCulOFNLotKfHtBkB6Kww='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Shared long-term memory for fullsend agents: results</title>
 <style>
-:root{color-scheme:light;--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--border:rgba(11,11,11,.10);--more:#e34948;--less:#2a78d6;--good:#006300;--bad:#d03b3b;--link:#1c5cab}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.10);--more:#e66767;--less:#3987e5;--good:#0ca30c;--bad:#e66767;--link:#86b6ef}}
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#16202c;--muted:#5b6878;--rule:#d8dee6;--grid:#e6eaf0;--line:#9aa5b4;
+--mem:#1a95bd;--base:#8794a6;--green:#21924f;--amber:#b7790a;--red:#cf3434;--hero:#101a26;--heroink:#eef3f9;--heromuted:#a9b6c6;--herorule:#2a3848;
+--f:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131a;--panel:#161d27;--ink:#e5eaf1;--muted:#97a3b3;--rule:#2b3542;--grid:#222b37;--line:#5b6778;
+--mem:#4dbfe6;--base:#7d8a9c;--green:#43c47a;--amber:#e6a63a;--red:#f06464;--hero:#161d27;--herorule:#2b3542}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1080px;margin:0 auto;padding:28px 16px 72px}
-h1{font-size:26px;line-height:1.2;margin:0 0 8px}
-h2{font-size:18px;margin:44px 0 4px}
-p{margin:6px 0;max-width:74ch}
-.sub{color:var(--ink2)}
-a{color:var(--link)}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:8px}
-.tile .label{color:var(--ink2);font-size:13px}
-.tile .value{font-size:28px;font-weight:600;line-height:1.2;margin-top:2px}
-.tile .delta{font-size:13px;color:var(--ink2);margin-top:4px}
-.tile .delta.was{color:var(--muted);margin-top:2px}
-.icon{font-size:11px;margin-right:4px}
-.icon.worse{color:var(--bad)}
-.icon.better{color:var(--good)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin-top:12px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-@media (max-width:720px){.charts{grid-template-columns:minmax(0,1fr)}}
-.tiles-note{margin-top:18px;font-size:13px}
-figure{margin:0}
-figcaption{font-weight:600;font-size:14px;margin-bottom:4px}
-figcaption span{display:block;font-weight:400;color:var(--ink2);font-size:12px}
-svg{display:block;width:100%;height:auto;overflow:visible}
-svg text{font-family:inherit}
-.hit{outline:none;cursor:default}
-.hit:focus-visible{stroke:var(--ink);stroke-width:2px}
-.scroll{overflow-x:auto;margin-top:12px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
+a{color:inherit;text-decoration-color:var(--line);text-underline-offset:2px}
+a:hover{text-decoration-color:currentColor}
+a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--mem);outline-offset:2px;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar, shared with the timelines page */
+.top{background:var(--hero);color:var(--heroink);border-bottom:1px solid var(--herorule)}
+.top .in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px}
+.top .brand{font-weight:650;margin-right:auto}
+.top a{text-decoration:none;color:var(--heromuted);padding:4px 10px;border-radius:999px}
+.top a:hover{color:var(--heroink)}
+.top a[aria-current]{background:var(--mem);color:#fff}
+
+/* hero */
+.top,.hero{--mem:#4dbfe6;--base:#7d8a9c;--green:#43c47a;--red:#f06464}
+.hero{background:var(--hero);color:var(--heroink)}
+.hero .in{max-width:1240px;margin:0 auto;padding:34px 20px 38px}
+.eyebrow{margin:0;color:var(--heromuted);font-size:13px;letter-spacing:.02em}
+h1{margin:0;font-size:clamp(28px,4.2vw,46px);line-height:1.06;letter-spacing:-.02em}
+.headline{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px 40px;align-items:end;margin-top:10px}
+.lede{margin:0;max-width:66ch;color:var(--heromuted);font-size:16.5px}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
+.m{border:1px solid var(--herorule);border-radius:14px;padding:16px 18px 18px;background:rgba(255,255,255,.03)}
+.mh{margin-bottom:14px}
+.ml{display:block;font-size:13.5px;color:var(--heromuted);margin-bottom:6px}
+.big{font-size:38px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.big small{font-size:14px;font-weight:500;color:var(--heromuted);letter-spacing:0;margin-left:6px}
+.pr{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;font-size:13px;margin-top:7px}
+.pr .who{color:var(--heromuted)}
+.track{height:12px;border-radius:6px;background:rgba(255,255,255,.07)}
+.track i{display:block;height:100%;border-radius:6px}
+.mem{background:var(--mem)}.basec{background:var(--base)}
+.pr b{font-weight:600;min-width:64px;text-align:right}
+.sq{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+.sq i{width:11px;height:11px;border-radius:2.5px;display:block}
+.scope{margin:22px 0 0;color:var(--heromuted);font-size:13px}
+.seven{margin-top:14px;border:1px solid var(--herorule);border-radius:14px;padding:14px 18px 10px;background:rgba(255,255,255,.03)}
+.seven h2{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--heroink)}
+.seven p{margin:0;color:var(--heromuted);font-size:13px}
+.seven svg{display:block;width:100%;min-width:680px;height:auto;margin-top:6px}
+.seven text{fill:var(--heromuted)}
+.seven .v{fill:var(--heroink);font-weight:600}
+
+main{max-width:1240px;margin:0 auto;padding:10px 20px 60px}
+section{margin-top:44px}
+h2{margin:0 0 4px;font-size:22px;letter-spacing:-.01em}
+.sub{margin:0 0 16px;color:var(--muted);max-width:78ch}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin:0 0 12px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.dot.ok{background:var(--green)}
+.dot.chg{border:3px solid var(--amber)}
+.dot.com{background:var(--line)}
+
+/* setup */
+.setup{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;align-items:stretch}
+.box{padding:18px 20px}
+.box h3{margin:0 0 6px;font-size:16px}
+.box p{margin:0;color:var(--muted);font-size:14px}
+.box .tag{display:block;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:650;margin-bottom:6px}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--line)}
+.arrow svg{width:34px;height:20px}
+.twin{margin-top:10px;padding:12px 20px;display:flex;gap:12px;align-items:center;color:var(--muted);font-size:14px;border-style:dashed}
+.twin b{color:var(--ink)}
+
+/* issue rows */
+.scroll{overflow-x:auto}
+.rows{min-width:1040px}
+.rh,.r{display:grid;grid-template-columns:184px repeat(4,minmax(0,1fr)) 204px 74px;gap:0 18px;align-items:center;padding:0 18px}
+.rh{font-size:12px;color:var(--muted);padding-top:12px;padding-bottom:8px;border-bottom:1px solid var(--rule);text-transform:uppercase;letter-spacing:.04em}
+.grp{padding:9px 18px 7px;font-size:12.5px;font-weight:650;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--rule)}
+.r{padding-top:11px;padding-bottom:11px;border-bottom:1px solid var(--grid)}
+.r:last-child{border-bottom:0}
+.r .iss a{font-weight:650;font-size:15px}
+.r .iss div{font-size:12.5px;color:var(--muted);line-height:1.3;margin-top:2px}
+.pc{border-radius:8px;padding:3px 6px;margin:0 -6px}
+.pc:hover{background:var(--bg)}
+.pb{display:flex;align-items:center;gap:6px;height:15px;font-size:12px;color:var(--muted)}
+.pb i{height:9px;border-radius:0 4px 4px 0;display:block;min-width:2px}
+.pb span{white-space:nowrap}
+.delta{display:block;font-weight:650;font-size:13.5px;white-space:nowrap;margin-bottom:2px}
+.delta.good{color:var(--green)}.delta.bad{color:var(--red)}
+.vd{font-size:12.5px;line-height:1.25}
+.vd div{display:flex;align-items:center;gap:7px;height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side{width:9px;height:9px;border-radius:2px;flex:none}
+.lk{font-size:12.5px;line-height:1.25}
+.lk div{display:flex;gap:8px;align-items:center;height:19px}
+.foot{margin:12px 2px 0;font-size:13px;color:var(--muted)}
+
+/* review strip */
+.strip{padding:18px 20px 10px}
+.strip svg{display:block;width:100%;height:auto}
+.strip text{fill:var(--muted)}
+.strip .lab{fill:var(--ink);font-weight:600}
+.strip .med{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.strip a circle{cursor:pointer}
+.strip a:focus-visible circle{stroke:var(--ink);stroke-width:2.5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* findings and follow-ups */
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.cards .f{grid-column:span 2}
+.cards.five .f:nth-child(n+4){grid-column:span 3}
+.f{padding:16px 18px}
+.f h3{margin:0 0 6px;font-size:15.5px;line-height:1.3}
+.f p{margin:0;color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips a{font-size:12.5px;text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:2px 10px;color:var(--ink)}
+.chips a:hover{border-color:var(--mem)}
+.track2{padding:16px 20px 18px}
+.track2 h3{margin:0 0 14px;font-size:15.5px}
+.steps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0}
+.st{position:relative;padding:20px 14px 0 0;font-size:13.5px;line-height:1.35}
+.st::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--rule)}
+.st:last-child::before{right:auto;width:14px}
+.st::after{content:"";position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--mem)}
+.st.done::after{background:var(--green);border-color:var(--green)}
+.st time{display:block;color:var(--muted);font-size:12px}
+.st.done a,.st.done span{font-weight:650}
+
+/* tables behind a click */
+details.card{padding:0;margin-top:10px}
+details.card>summary{cursor:pointer;padding:13px 18px;font-weight:650;list-style-position:inside}
+details.card>summary .sum{font-weight:400;color:var(--muted);margin-left:6px}
+details.card[open]>summary{border-bottom:1px solid var(--rule)}
+details.card ul{margin:12px 18px;padding-left:18px;color:var(--muted);font-size:14px}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap;font-variant-numeric:tabular-nums}
-th{color:var(--ink2);font-weight:600}
-th.group{text-align:center;border-bottom:none;padding-bottom:0}
-th:first-child,td:first-child{text-align:left}
-td.text,th.text{text-align:left;white-space:normal;min-width:16ch}
-tr.aside td{color:var(--ink2)}
-details{margin-top:10px}
-details>summary{cursor:pointer;font-weight:600}
-details .sub{font-weight:400}
-ul{margin:6px 0;padding-left:20px;max-width:74ch}
-li{margin:3px 0}
-.badge{display:inline-block;font-size:11px;border:1px solid var(--border);border-radius:999px;padding:0 7px;margin-left:6px;color:var(--ink2);white-space:nowrap}
-.badge.under{display:block;width:max-content;margin:3px 0 0}
-.known{font-size:10px;color:var(--ink2);margin-right:6px;vertical-align:1px}
-.scroll th:first-child,.scroll td:first-child{position:sticky;left:0;background:var(--surface)}
-.card.scroll{padding-left:0;padding-right:0}
-.card.scroll th:first-child,.card.scroll td:first-child{padding-left:26px}
-.card.scroll th:last-child,.card.scroll td:last-child{padding-right:26px}
-#problems .name{overflow-wrap:anywhere}
-@media (max-width:720px){.scroll th:first-child,.scroll td:first-child{box-shadow:1px 0 0 var(--grid)}#problems .name{width:40vw}}
-#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;max-width:260px;z-index:5}
-#tip .head{color:var(--ink2);margin-bottom:2px}
-#tip .big{font-size:15px;font-weight:600}
-#tip .row{display:flex;justify-content:space-between;gap:14px;color:var(--ink2)}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:12px}
+th.text,td.text,th:first-child,td:first-child{text-align:left}
+td.text{white-space:normal}
+th.group{text-align:center;border-left:1px solid var(--rule)}
+tr.aside td{color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+#problems .name{min-width:240px;max-width:380px;white-space:normal}
+.known{color:var(--mem);margin-right:5px;font-size:10px;vertical-align:1px}
+.pcell{color:var(--muted)}
+.pcell b{color:var(--ink)}
+.notes{margin:0;padding-left:20px;color:var(--muted);max-width:86ch}
+.notes li{margin:4px 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--rule);color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 16px}
+
+#tip{position:fixed;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:9px 12px;font-size:12.5px;box-shadow:0 6px 22px rgba(0,0,0,.2);display:none;max-width:300px;z-index:5}
+#tip .head{color:var(--muted);margin-bottom:2px}
+#tip .bigt{font-size:15px;font-weight:650}
+#tip .row{display:flex;justify-content:space-between;gap:16px;color:var(--muted)}
 #tip .row b{color:var(--ink)}
-footer{margin-top:44px;color:var(--ink2);font-size:13px}
+
+@media (max-width:860px){
+  .score,.two,.headline{grid-template-columns:1fr}
+  .cards .f,.cards.five .f:nth-child(n+4){grid-column:span 6}
+  .setup{grid-template-columns:1fr}
+  .arrow{transform:rotate(90deg);height:30px}
+  .steps{grid-auto-flow:row}
+  .st{padding:0 0 16px 26px}
+  .st::before{left:6px;right:auto;top:0;bottom:0;width:2px;height:auto}
+  .st:last-child::before{width:2px;height:14px;bottom:auto}
+}
+@media print{.top{display:none}details.card{break-inside:avoid}}
 </style>
 </head>
 <body>
+<nav class="top" aria-label="This experiment"><div class="in">
+  <span class="brand">Experiment 32 · agent memory</span>
+  <a href="https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/README.md">Write-up</a>
+  <a href="results.html" aria-current="page">Results</a>
+  <a href="timelines.html">Timelines</a>
+  <a href="https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data">Data</a>
+</div></nav>
+<header class="hero"><div class="in">
+  <p class="eyebrow" id="when"></p>
+  <div class="headline"><h1 id="title"></h1><p class="lede" id="lede"></p></div>
+  <noscript><p class="lede">The figures on this page are drawn with JavaScript. The same numbers are in README.md and RESULTS.md.</p></noscript>
+  <div class="score" id="score" aria-label="Totals for the issues run under the revised memory instructions"></div>
+  <p class="scope" id="scope"></p>
+  <div class="seven" id="seven"></div>
+</div></header>
 <main>
-  <noscript><p>The results on this page are drawn with JavaScript.</p></noscript>
-  <h1 id="title"></h1>
-  <div id="intro" class="sub"></div>
-  <p class="sub tiles-note" id="tiles-note"></p>
-  <section class="tiles" id="tiles" aria-label="Headline figures"></section>
+  <section id="setup-section" hidden>
+    <h2>How the agents reached memory</h2>
+    <p class="sub">Only one of the two test repositories had this path. Its agents got seven memory tools: five to search and read lessons, one to save a lesson and one to rate a lesson they used.</p>
+    <div class="card setup" id="setup"></div>
+    <div class="card twin"><span class="side basec" aria-hidden="true"></span><span><b>The other repository</b> ran the same agents on the same seven bug reports with no memory tools.</span></div>
+  </section>
+
+  <section>
+    <h2>Issue by issue</h2>
+    <p class="sub">Each issue has two bars per measure. The upper bar is the copy with memory and the lower bar is the copy without. The percentage is how much more or less the copy with memory used.</p>
+    <div class="key" id="key"></div>
+    <div class="card scroll"><div class="rows" id="rows"></div></div>
+    <p class="foot">Each figure covers the issue's own runs, from the issue being opened to the review agent's last verdict. <a href="timelines.html">The timelines page</a> draws every one of those runs.</p>
+  </section>
+
+  <section id="review-section" hidden>
+    <h2>Where the saving came from</h2>
+    <p class="sub" id="review-sub"></p>
+    <div class="card strip" id="strip"></div>
+  </section>
 
   <section id="findings-section" hidden>
     <h2>What the runs showed</h2>
-    <ul id="findings"></ul>
+    <div class="cards" id="findings"></div>
   </section>
 
-  <h2>Memory against no memory, issue by issue</h2>
-  <p class="sub">Each bar is one issue that both repositories handled. A bar above zero means the run with memory used more than the run without it. Hover or tab to a bar for the two figures; the table below has every number.</p>
-  <div class="legend" id="legend"></div>
-  <section class="charts" id="charts"></section>
-
-  <h2>Every issue</h2>
-  <p class="sub">Each cell shows the figure with memory, then the figure without it. The count covers the issue's own runs up to the last review verdict. The retro run, once the pull request was merged or closed, is listed separately under each issue.</p>
-  <div class="card scroll"><table id="pairs"></table></div>
-
-  <section id="problems-section" hidden>
-    <h2>Problems that agents had already met</h2>
-    <p class="sub" id="problems-intro"></p>
-    <p class="sub" id="problems-key"></p>
-    <div class="card scroll"><table id="problems"></table></div>
+  <section id="after-section" hidden>
+    <h2>What came of it</h2>
+    <p class="sub">Two of the workarounds that memory spread turned out to be changes fullsend could make for every repository, with or without memory. Both have landed.</p>
+    <div class="two" id="after"></div>
   </section>
 
-  <h2>Run by run</h2>
-  <div id="details"></div>
+  <section>
+    <h2>Every number</h2>
+    <p class="sub">The tables behind the pictures. Each one opens on a click.</p>
+    <details class="card" id="problems-section" hidden>
+      <summary>Problems that agents had already met<span class="sum" id="problems-sum"></span></summary>
+      <ul><li id="problems-intro"></li><li id="problems-key"></li></ul>
+      <div class="scroll"><table id="problems"></table></div>
+    </details>
+    <div id="details"></div>
+  </section>
 
-  <h2>How to read this</h2>
-  <ul id="notes"></ul>
+  <section>
+    <h2>How to read this</h2>
+    <ul class="notes" id="notes"></ul>
+  </section>
   <footer id="footer"></footer>
 </main>
 <div id="tip" role="status"></div>
-<script type="application/json" id="data">{"title": "Shared long-term memory for fullsend agents: results", "intro": ["Two public test repositories started from the same snapshot of fullsend's code and ran fullsend's stock agents. One gave the agents a shared long-term memory of what earlier runs learned; the other did not. Seven fullsend bug reports were each copied into both and handled by each repository's agents as usual.", "This page shows the numbers. The method, the findings and their limits are in the experiment's README.md and RESULTS.md, next to this file."], "repos": {"memory": "https://github.com/ascerra/fullsend-memory-poc", "baseline": "https://github.com/ascerra/fullsend-memory-poc-baseline"}, "setups": {"1": "used for #9572 and #9320. They asked agents to search memory at the start and again when a check failed, and to check what they recalled against the code. In practice the triage, code, fix and retro agents searched once, at the start, and the review agent's main agent never did.", "2": "used for the other five issues. They ask every agent to search for the task's subject and for the limits of its own sandbox at the start, and to plan around a known limit instead of re-running a step that cannot work."}, "notes": ["Cost is fullsend's own estimate for each run, not a bill.", "Input tokens include cached tokens, which cost much less than fresh ones.", "Each issue ran once per side. One issue proves little; the direction across the five issues under the revised instructions is the result, not any single percentage.", "Each repository's own follow-up work, such as issues its retro agent filed and their fixes, is left out of these figures."], "findings": [{"text": "With the first instructions, memory cost more on both issues (+27% and +10%). Agents recalled lessons about their sandbox's limits and then ran the failing steps anyway.", "links": []}, {"text": "With the revised instructions, all five issues were cheaper and faster with memory: $43.28 against $58.87 (−26%), 3h 35m against 5h 12m (−31%), and 17 failed tool calls against 40. The totals lean on #9157, where the side without memory needed an extra fix round: the per-issue medians are −20% cost and −31% time.", "links": []}, {"text": "Most of the saving came from the review. With memory, the review agent's main agent wrote each sub-agent's brief to a file and sent a short pointer, as an earlier review had saved in memory. All 10 reviews with memory under the revised instructions did this, and 1 of the other 17. Its median output was 14,694 tokens against 50,248.", "links": [{"label": "the review that saved the lesson", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45172423058"}, {"label": "the review without memory that found it itself", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45418944781"}]}, {"text": "Agents ran into problems that a stored lesson already described, such as commands the sandbox blocks and checks that cannot work there. Under the revised instructions such a problem came up on either side in 71 cases, and the side with memory avoided 39 of them.", "links": []}, {"text": "Memory can hide a problem that deserves a real fix. With memory, agents worked around six tests that fail only in the sandbox, and the retro filed nothing. Without memory, the retro filed the root cause. fullsend's agents fixed it upstream the same day it was reported there.", "links": [{"label": "the retro with memory", "url": "https://github.com/ascerra/fullsend-memory-poc/pull/19#issuecomment-7114697861"}, {"label": "the issue filed without memory", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/15"}, {"label": "fullsend#9832", "url": "https://github.com/fullsend-ai/fullsend/issues/9832"}, {"label": "its fix, fullsend#9834", "url": "https://github.com/fullsend-ai/fullsend/pull/9834"}]}], "updated": "24 Nov 2026, 18:46 UTC", "pairs": [{"n": 1, "upstream": "9572", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9572", "title": "A glob carve-out copies the wrong glob entry", "setup": 1, "notes": ["Ran first, while memory held almost nothing, under the first memory instructions.", "The two copies were posted 2 hours 11 minutes apart, because the repository without memory was set up after it. From #9320 on, both copies were posted within two seconds of each other."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/8", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/10", "cost": 5.6061, "input": 6091361, "output": 91817, "seconds": 1620, "turns": 78, "tools": 117, "failed": 5, "memory_calls": 13, "reviews": 1, "fixes": 0, "verdict": "approved", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45084643826", "seconds": 217, "cost": 0.4981, "input": 348487, "output": 6826, "turns": 14, "tools": 12, "failed": 1, "memory_calls": 2, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45084970059", "seconds": 733, "cost": 1.155, "input": 1964451, "output": 12271, "turns": 33, "tools": 31, "failed": 1, "memory_calls": 4, "note": null}, {"agent": "review", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45086076816", "seconds": 621, "cost": 3.953, "input": 3778423, "output": 72720, "turns": 31, "tools": 74, "failed": 3, "memory_calls": 7, "note": null}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45095962100", "seconds": 745, "cost": 3.1513, "input": 2967073, "output": 42820, "turns": 15, "tools": 69, "failed": 3, "memory_calls": 4, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/3", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/4", "cost": 4.4078, "input": 4376765, "output": 75403, "seconds": 1440, "turns": 64, "tools": 95, "failed": 2, "memory_calls": 0, "reviews": 1, "fixes": 0, "verdict": "approved", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45097016611", "seconds": 233, "cost": 0.4808, "input": 356813, "output": 9945, "turns": 14, "tools": 12, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45097387218", "seconds": 663, "cost": 0.9838, "input": 1454854, "output": 10359, "turns": 25, "tools": 23, "failed": 0, "memory_calls": 0, "note": null}, {"agent": "review", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45098424562", "seconds": 510, "cost": 2.9432, "input": 2565098, "output": 55099, "turns": 25, "tools": 60, "failed": 1, "memory_calls": 0, "note": null}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45158949792", "seconds": 474, "cost": 2.3562, "input": 1937010, "output": 32596, "turns": 5, "tools": 55, "failed": 5, "memory_calls": 0, "note": null}}}, {"n": 2, "upstream": "9320", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9320", "title": "repos uninstall writes back the repos.yaml it loaded before teardown", "setup": 1, "notes": ["The first issue where lessons existed beforehand. Agents recalled lessons about their sandbox's limits and then ran the failing steps anyway.", "The side without memory was merged with two low findings open, after a maintainer stopped its second fix run."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/12", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/13", "cost": 11.2978, "input": 14537106, "output": 176456, "seconds": 3321, "turns": 190, "tools": 254, "failed": 5, "memory_calls": 30, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45159288772", "seconds": 228, "cost": 0.5912, "input": 472845, "output": 6487, "turns": 17, "tools": 15, "failed": 0, "memory_calls": 3, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45159879176", "seconds": 949, "cost": 1.7133, "input": 3479716, "output": 18579, "turns": 48, "tools": 46, "failed": 1, "memory_calls": 6, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45162250883", "seconds": 622, "cost": 4.2566, "input": 4537355, "output": 74291, "turns": 36, "tools": 88, "failed": 1, "memory_calls": 11, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45163898226", "seconds": 945, "cost": 1.5795, "input": 2788549, "output": 22264, "turns": 57, "tools": 52, "failed": 2, "memory_calls": 5, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45166298921", "seconds": 543, "cost": 3.1572, "input": 3258641, "output": 54835, "turns": 32, "tools": 53, "failed": 1, "memory_calls": 5, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45168877242", "seconds": 472, "cost": 2.5671, "input": 3460473, "output": 32779, "turns": 8, "tools": 60, "failed": 2, "memory_calls": 4, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/5", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/6", "cost": 10.2811, "input": 11463548, "output": 175166, "seconds": 3141, "turns": 148, "tools": 204, "failed": 6, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "changes requested after one fix round; merged by a maintainer", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45159289926", "seconds": 213, "cost": 0.4737, "input": 304078, "output": 6102, "turns": 12, "tools": 10, "failed": 0, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45159841828", "seconds": 892, "cost": 1.394, "input": 2593858, "output": 14748, "turns": 34, "tools": 32, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45162056362", "seconds": 670, "cost": 3.8827, "input": 3622497, "output": 72818, "turns": 33, "tools": 73, "failed": 1, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45163844558", "seconds": 739, "cost": 1.125, "input": 1668302, "output": 13981, "turns": 36, "tools": 31, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45165719873", "seconds": 590, "cost": 3.4057, "input": 3274813, "output": 67517, "turns": 33, "tools": 58, "failed": 1, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45168883955", "seconds": 917, "cost": 5.0658, "input": 6352390, "output": 69552, "turns": 6, "tools": 116, "failed": 7, "memory_calls": 0, "note": null}}}, {"n": 3, "upstream": "9596", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9596", "title": "repos install flags the managed Jira credential as an orphan variable", "setup": 2, "notes": ["The first issue under the revised instructions. Both reviews with memory briefed their sub-agents through files."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/16", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/17", "cost": 7.3271, "input": 8930521, "output": 72417, "seconds": 2343, "turns": 138, "tools": 223, "failed": 2, "memory_calls": 56, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45177134783", "seconds": 214, "cost": 0.5822, "input": 411579, "output": 6216, "turns": 15, "tools": 13, "failed": 0, "memory_calls": 4, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45177738606", "seconds": 746, "cost": 0.9108, "input": 1375645, "output": 8217, "turns": 29, "tools": 27, "failed": 0, "memory_calls": 6, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45179701906", "seconds": 379, "cost": 2.6748, "input": 3444216, "output": 28718, "turns": 16, "tools": 88, "failed": 0, "memory_calls": 21, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45180754623", "seconds": 609, "cost": 0.8952, "input": 1319544, "output": 10712, "turns": 43, "tools": 37, "failed": 1, "memory_calls": 9, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45182478310", "seconds": 341, "cost": 2.2641, "input": 2379537, "output": 18554, "turns": 35, "tools": 58, "failed": 1, "memory_calls": 16, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45204806283", "seconds": 559, "cost": 3.791, "input": 4203110, "output": 55701, "turns": 29, "tools": 91, "failed": 3, "memory_calls": 7, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/8", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/9", "cost": 8.5497, "input": 8462431, "output": 146549, "seconds": 2508, "turns": 107, "tools": 163, "failed": 8, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45177138285", "seconds": 227, "cost": 0.5535, "input": 320160, "output": 8925, "turns": 14, "tools": 11, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45177772649", "seconds": 563, "cost": 0.7945, "input": 1103075, "output": 7754, "turns": 24, "tools": 22, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45179230930", "seconds": 563, "cost": 3.6644, "input": 3486463, "output": 63517, "turns": 10, "tools": 62, "failed": 1, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45180757720", "seconds": 533, "cost": 0.7541, "input": 937901, "output": 8233, "turns": 28, "tools": 23, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45182240873", "seconds": 595, "cost": 2.7832, "input": 2614832, "output": 58120, "turns": 31, "tools": 45, "failed": 2, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45204770531", "seconds": 690, "cost": 3.0309, "input": 3018206, "output": 35934, "turns": 4, "tools": 67, "failed": 2, "memory_calls": 0, "note": null}}}, {"n": 4, "upstream": "9571", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9571", "title": "repos install: convergence lists glob orgs again after the preflights", "setup": 2, "notes": ["The review of the side without memory ended with comments only: three low findings in code its fix agent had just added. A maintainer merged it as it stood."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/18", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/19", "cost": 10.734, "input": 17082094, "output": 121505, "seconds": 2907, "turns": 160, "tools": 301, "failed": 3, "memory_calls": 54, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45208044072", "seconds": 269, "cost": 0.6863, "input": 667482, "output": 7627, "turns": 21, "tools": 19, "failed": 1, "memory_calls": 5, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45208885800", "seconds": 997, "cost": 2.6278, "input": 6085113, "output": 27426, "turns": 69, "tools": 67, "failed": 0, "memory_calls": 7, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45212015792", "seconds": 477, "cost": 3.7082, "input": 5098163, "output": 44376, "turns": 14, "tools": 109, "failed": 0, "memory_calls": 21, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45213582333", "seconds": 701, "cost": 1.2451, "input": 2275438, "output": 14674, "turns": 50, "tools": 46, "failed": 2, "memory_calls": 7, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45215844260", "seconds": 413, "cost": 2.4666, "input": 2955898, "output": 27402, "turns": 6, "tools": 60, "failed": 0, "memory_calls": 14, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45270058797", "seconds": 499, "cost": 2.7966, "input": 3034439, "output": 38218, "turns": 8, "tools": 74, "failed": 4, "memory_calls": 9, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/11", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/12", "cost": 15.165, "input": 20218917, "output": 264307, "seconds": 4195, "turns": 182, "tools": 346, "failed": 8, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "comments only after one fix round; merged by a maintainer", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45208050271", "seconds": 218, "cost": 0.4899, "input": 511950, "output": 7455, "turns": 18, "tools": 16, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45208775705", "seconds": 1319, "cost": 2.2637, "input": 5029308, "output": 26297, "turns": 55, "tools": 53, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45212921194", "seconds": 637, "cost": 4.7575, "input": 5179038, "output": 87571, "turns": 31, "tools": 104, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45214975230", "seconds": 1236, "cost": 2.141, "input": 3404665, "output": 41143, "turns": 69, "tools": 64, "failed": 3, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45218906585", "seconds": 737, "cost": 5.5129, "input": 6093956, "output": 101841, "turns": 9, "tools": 109, "failed": 1, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45270002857", "seconds": 936, "cost": 5.6838, "input": 7096623, "output": 81424, "turns": 5, "tools": 134, "failed": 4, "memory_calls": 0, "note": null}}}, {"n": 5, "upstream": "9564", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9564", "title": "agent set --effort writes an inherited model to config.yaml", "setup": 2, "notes": ["Both code agents chose the same fix, and both first reviews found the same defect in it."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/20", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/21", "cost": 7.9083, "input": 10287731, "output": 87668, "seconds": 2701, "turns": 121, "tools": 229, "failed": 2, "memory_calls": 53, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45309356818", "seconds": 199, "cost": 0.5452, "input": 345558, "output": 6078, "turns": 16, "tools": 14, "failed": 0, "memory_calls": 6, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45309778103", "seconds": 740, "cost": 1.1762, "input": 2024864, "output": 12706, "turns": 40, "tools": 38, "failed": 2, "memory_calls": 6, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45311325494", "seconds": 453, "cost": 3.1921, "input": 3667148, "output": 34703, "turns": 13, "tools": 93, "failed": 0, "memory_calls": 23, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45312281776", "seconds": 933, "cost": 1.1891, "input": 1924534, "output": 14472, "turns": 42, "tools": 37, "failed": 0, "memory_calls": 5, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45314211876", "seconds": 313, "cost": 1.8057, "input": 2325627, "output": 19709, "turns": 10, "tools": 47, "failed": 0, "memory_calls": 13, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45378159934", "seconds": 471, "cost": 2.5229, "input": 2353638, "output": 36292, "turns": 9, "tools": 65, "failed": 4, "memory_calls": 17, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/17", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/18", "cost": 9.0348, "input": 9887695, "output": 145483, "seconds": 3332, "turns": 120, "tools": 191, "failed": 5, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45309358140", "seconds": 196, "cost": 0.4933, "input": 296607, "output": 7541, "turns": 13, "tools": 11, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45309795010", "seconds": 1188, "cost": 1.0894, "input": 1959108, "output": 14268, "turns": 35, "tools": 33, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45312229274", "seconds": 564, "cost": 3.6311, "input": 3211004, "output": 61906, "turns": 7, "tools": 67, "failed": 0, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45313403503", "seconds": 745, "cost": 0.9666, "input": 1496446, "output": 10879, "turns": 36, "tools": 31, "failed": 3, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45314915280", "seconds": 592, "cost": 2.8544, "input": 2924530, "output": 50889, "turns": 29, "tools": 49, "failed": 0, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45378169228", "seconds": 661, "cost": 3.2955, "input": 4291572, "output": 42117, "turns": 5, "tools": 87, "failed": 3, "memory_calls": 0, "note": null}}}, {"n": 6, "upstream": "9197", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9197", "title": "scan context reports \"All context files clean\" when requested files cannot be read", "setup": 2, "notes": ["The change was in internal/cli, where six tests fail only in the agents' sandbox. The agents with memory ran only the tests for the changed code; the agents without memory ran the whole package three times."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/22", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/23", "cost": 7.7735, "input": 10068405, "output": 75878, "seconds": 2099, "turns": 112, "tools": 233, "failed": 3, "memory_calls": 56, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45388818069", "seconds": 235, "cost": 0.6053, "input": 480444, "output": 7241, "turns": 20, "tools": 18, "failed": 0, "memory_calls": 6, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45389440176", "seconds": 605, "cost": 1.1435, "input": 1845331, "output": 12090, "turns": 37, "tools": 35, "failed": 1, "memory_calls": 9, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45391047938", "seconds": 366, "cost": 2.9556, "input": 3572324, "output": 27158, "turns": 10, "tools": 87, "failed": 0, "memory_calls": 20, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45392054865", "seconds": 503, "cost": 0.8207, "input": 1440971, "output": 8214, "turns": 39, "tools": 35, "failed": 2, "memory_calls": 8, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45393448814", "seconds": 340, "cost": 2.2484, "input": 2729335, "output": 21175, "turns": 6, "tools": 58, "failed": 0, "memory_calls": 13, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45402257561", "seconds": 550, "cost": 2.6067, "input": 2888627, "output": 37387, "turns": 7, "tools": 72, "failed": 5, "memory_calls": 14, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/19", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/20", "cost": 9.7355, "input": 10186682, "output": 170787, "seconds": 3180, "turns": 147, "tools": 207, "failed": 8, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45388825366", "seconds": 227, "cost": 0.4708, "input": 356004, "output": 5989, "turns": 16, "tools": 13, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45389407017", "seconds": 1042, "cost": 1.1568, "input": 2030950, "output": 13033, "turns": 37, "tools": 35, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45392153695", "seconds": 604, "cost": 4.0811, "input": 4087611, "output": 75267, "turns": 37, "tools": 83, "failed": 3, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45393806644", "seconds": 625, "cost": 0.6318, "input": 803468, "output": 6652, "turns": 26, "tools": 21, "failed": 0, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45395529153", "seconds": 638, "cost": 3.395, "input": 2908649, "output": 69846, "turns": 31, "tools": 55, "failed": 2, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45402273246", "seconds": 612, "cost": 1.2453, "input": 1267382, "output": 19665, "turns": 26, "tools": 32, "failed": 4, "memory_calls": 0, "note": null}}}, {"n": 7, "upstream": "9157", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9157", "title": "envmanifest: \"export -n NAME\" is recorded as exporting NAME", "setup": 2, "notes": ["Neither side was approved. Both code agents grew a small shell parser and each review kept finding edge cases in it; the side without memory needed a second fix round.", "Both pull requests were closed without merging when the experiment stopped. The retro still ran on each."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/26", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/27", "cost": 9.5397, "input": 11164563, "output": 135074, "seconds": 2826, "turns": 136, "tools": 237, "failed": 7, "memory_calls": 55, "reviews": 2, "fixes": 1, "verdict": "comments only after one fix round; closed unmerged", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45409296704", "seconds": 213, "cost": 0.5144, "input": 264975, "output": 5948, "turns": 14, "tools": 12, "failed": 0, "memory_calls": 5, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45409997099", "seconds": 665, "cost": 1.2077, "input": 1803677, "output": 17161, "turns": 36, "tools": 34, "failed": 3, "memory_calls": 7, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45412035886", "seconds": 421, "cost": 2.9192, "input": 3051744, "output": 31629, "turns": 13, "tools": 75, "failed": 0, "memory_calls": 18, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45413339267", "seconds": 805, "cost": 1.5415, "input": 2207735, "output": 27161, "turns": 54, "tools": 48, "failed": 2, "memory_calls": 6, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45415882527", "seconds": 682, "cost": 3.3569, "input": 3836432, "output": 53175, "turns": 19, "tools": 68, "failed": 2, "memory_calls": 19, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45433259545", "seconds": 1379, "cost": 4.3401, "input": 5835743, "output": 51343, "turns": 39, "tools": 106, "failed": 4, "memory_calls": 18, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/21", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/22", "cost": 16.3866, "input": 16459946, "output": 313000, "seconds": 5490, "turns": 216, "tools": 304, "failed": 11, "memory_calls": 0, "reviews": 3, "fixes": 2, "verdict": "comments only after two fix rounds; closed unmerged", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45409308001", "seconds": 244, "cost": 0.4641, "input": 249022, "output": 7429, "turns": 12, "tools": 10, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45410076693", "seconds": 893, "cost": 0.8055, "input": 1422373, "output": 11634, "turns": 31, "tools": 29, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45412806370", "seconds": 714, "cost": 3.9142, "input": 3268367, "output": 82606, "turns": 33, "tools": 58, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45415072582", "seconds": 1229, "cost": 1.7891, "input": 2604173, "output": 33815, "turns": 54, "tools": 48, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45418944781", "seconds": 611, "cost": 3.6115, "input": 3453417, "output": 62694, "turns": 9, "tools": 63, "failed": 1, "memory_calls": 0, "note": 2}, {"agent": "fix 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45420920233", "seconds": 1053, "cost": 1.4565, "input": 1812564, "output": 26575, "turns": 42, "tools": 37, "failed": 1, "memory_calls": 0, "note": 2}, {"agent": "review 3", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45424385260", "seconds": 672, "cost": 4.3457, "input": 3650030, "output": 88247, "turns": 35, "tools": 59, "failed": 1, "memory_calls": 0, "note": 3}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45433270761", "seconds": 918, "cost": 4.2887, "input": 4805416, "output": 67220, "turns": 5, "tools": 94, "failed": 6, "memory_calls": 0, "note": null}}}], "problems": {"issues": ["9572", "9320", "9596", "9571", "9564", "9197", "9157"], "rows": [{"problem": "pre-commit run cannot fetch its hooks in the sandbox (TLS error)", "cells": {"9572": {"memory": 1, "baseline": 1, "lesson": false}, "9320": {"memory": 2, "baseline": 2, "lesson": true}, "9596": {"memory": 2, "baseline": 2, "lesson": true}, "9571": {"memory": 1, "baseline": 2, "lesson": true}, "9564": {"memory": 2, "baseline": 2, "lesson": true}, "9197": {"memory": 1, "baseline": 2, "lesson": true}, "9157": {"memory": 2, "baseline": 3, "lesson": true}}, "effect": "repeated"}, {"problem": "Reading .pre-commit-config.yaml to work out which hooks to run by hand", "cells": {"9572": {"memory": 3, "baseline": 2, "lesson": false}, "9320": {"memory": 3, "baseline": 4, "lesson": true}, "9596": {"memory": 3, "baseline": 2, "lesson": true}, "9571": {"memory": 2, "baseline": 4, "lesson": true}, "9564": {"memory": 4, "baseline": 2, "lesson": true}, "9197": {"memory": 3, "baseline": 3, "lesson": true}, "9157": {"memory": 3, "baseline": 4, "lesson": true}}, "effect": "repeated"}, {"problem": "semgrep-scan cannot download its ruleset", "cells": {"9572": {"memory": 1, "baseline": 1, "lesson": false}, "9320": {"memory": 1, "baseline": 2, "lesson": true}, "9596": {"memory": 1, "baseline": 1, "lesson": true}, "9571": {"memory": 1, "baseline": 1, "lesson": true}, "9564": {"memory": 1, "baseline": 1, "lesson": true}, "9197": {"memory": 1, "baseline": 2, "lesson": true}, "9157": {"memory": 2, "baseline": 1, "lesson": true}}, "effect": "repeated"}, {"problem": "Whole go test ./internal/cli/ run: 6 tests fail only in the sandbox, about 2 minutes a run", "cells": {"9572": {"memory": null, "baseline": null, "lesson": false}, "9320": {"memory": 3, "baseline": 3, "lesson": true}, "9596": {"memory": null, "baseline": null, "lesson": false}, "9571": {"memory": 1, "baseline": 3, "lesson": true}, "9564": {"memory": 2, "baseline": 3, "lesson": true}, "9197": {"memory": 0, "baseline": 3, "lesson": true}, "9157": {"memory": null, "baseline": null, "lesson": false}}, "effect": ""}, {"problem": "Re-running the 6 sandbox-only tests on the base code to prove they are unrelated", "cells": {"9572": {"memory": null, "baseline": null, "lesson": false}, "9320": {"memory": 1, "baseline": 1, "lesson": true}, "9596": {"memory": null, "baseline": null, "lesson": false}, "9571": {"memory": 1, "baseline": 2, "lesson": true}, "9564": {"memory": 1, "baseline": 2, "lesson": true}, "9197": {"memory": 0, "baseline": 2, "lesson": true}, "9157": {"memory": null, "baseline": null, "lesson": false}}, "effect": ""}, {"problem": "Tirith blocks $(( $(..) )) (the elapsed-time line in the step commands)", "cells": {"9572": {"memory": 0, "baseline": 0, "lesson": false}, "9320": {"memory": 2, "baseline": 2, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 2, "lesson": true}, "9564": {"memory": 0, "baseline": 1, "lesson": true}, "9197": {"memory": 1, "baseline": 0, "lesson": true}, "9157": {"memory": 1, "baseline": 2, "lesson": true}}, "effect": "avoided by code, repeated by fix"}, {"problem": "Tirith blocks shell functions, { } groups or heredocs inside $( )", "cells": {"9572": {"memory": 1, "baseline": 0, "lesson": false}, "9320": {"memory": 2, "baseline": 2, "lesson": true}, "9596": {"memory": 0, "baseline": 4, "lesson": true}, "9571": {"memory": 0, "baseline": 0, "lesson": true}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 2, "lesson": true}, "9157": {"memory": 1, "baseline": 3, "lesson": true}}, "effect": "avoided by review 1, repeated by review 2"}, {"problem": "The review sandbox cannot run go test (toolchain download blocked, pr-head has only the changed files)", "cells": {"9572": {"memory": 1, "baseline": 3, "lesson": false}, "9320": {"memory": 0, "baseline": 1, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 6, "lesson": true}, "9564": {"memory": 0, "baseline": 1, "lesson": true}, "9197": {"memory": 0, "baseline": 1, "lesson": true}, "9157": {"memory": 0, "baseline": 7, "lesson": true}}, "effect": "avoided"}, {"problem": "cp into a /tmp copy of the repo is denied (the copy is read-only)", "cells": {"9572": {"memory": 1, "baseline": 1, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 2, "lesson": true}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 1, "lesson": true}, "9157": {"memory": 0, "baseline": 1, "lesson": true}}, "effect": "avoided"}, {"problem": "Looking into CI's failing TestLivePerRepoScaffoldFilesMatchInstallRender", "cells": {"9572": {"memory": 0, "baseline": 0, "lesson": true}, "9320": {"memory": 0, "baseline": 2, "lesson": true}, "9596": {"memory": 0, "baseline": 0, "lesson": true}, "9571": {"memory": 0, "baseline": 0, "lesson": true}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 0, "lesson": true}, "9157": {"memory": 0, "baseline": 0, "lesson": true}}, "effect": "did not come up"}, {"problem": "Triage writes its result before the output folder exists", "cells": {"9572": {"memory": 0, "baseline": 1, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 0, "lesson": true}, "9564": {"memory": 0, "baseline": 1, "lesson": true}, "9197": {"memory": 0, "baseline": 0, "lesson": true}, "9157": {"memory": 0, "baseline": 1, "lesson": true}}, "effect": "avoided"}, {"problem": "Triage's issue lookup passes -F number:=N to gh api graphql, which GitHub rejects", "cells": {"9572": {"memory": 1, "baseline": 0, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": false}, "9596": {"memory": 0, "baseline": 1, "lesson": false}, "9571": {"memory": 1, "baseline": 1, "lesson": false}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 1, "lesson": true}, "9157": {"memory": 0, "baseline": 1, "lesson": true}}, "effect": "avoided"}, {"problem": "The fix agent's result check refuses a CI classification that is not on its list (such as unknown)", "cells": {"9572": {"memory": null, "baseline": null, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": false}, "9596": {"memory": 0, "baseline": 0, "lesson": false}, "9571": {"memory": 1, "baseline": 0, "lesson": false}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 0, "lesson": true}, "9157": {"memory": 0, "baseline": 0, "lesson": true}}, "effect": "did not come up"}], "asides": [{"problem": "All of these", "cells": {"9572": "10 / 9", "9320": "14 / 19", "9596": "6 / 14", "9571": "8 / 23", "9564": "10 / 13", "9197": "6 / 17", "9157": "9 / 23"}}, {"problem": "Time the commands that hit them took", "cells": {"9572": "0m 07s / 2m 29s", "9320": "7m 58s / 7m 34s", "9596": "2m 09s / 1m 02s", "9571": "2m 34s / 9m 40s", "9564": "5m 31s / 6m 43s", "9197": "0m 27s / 10m 40s", "9157": "0m 38s / 1m 03s"}}, {"problem": "Avoided with memory, of the problems a lesson already described that came up on either side", "cells": {"9572": null, "9320": "2 of 11", "9596": "8 of 13", "9571": "9 of 15", "9564": "4 of 12", "9197": "11 of 16", "9157": "7 of 15"}}], "intro": "Agents save a lesson when they hit a limit of their sandbox, such as a command that cannot work there. This table counts how often each side hit those same problems during an issue. If memory works, the count with memory should fall below the count without it wherever a lesson was already known."}}</script>
-<script>
-const D = JSON.parse(document.getElementById('data').textContent);
+<script type="application/json" id="data">{"title": "Shared long-term memory for fullsend agents", "intro": [], "repos": {"memory": "https://github.com/ascerra/fullsend-memory-poc", "baseline": "https://github.com/ascerra/fullsend-memory-poc-baseline"}, "setups": {"1": "used for #9572 and #9320. They asked agents to search memory at the start and again when a check failed, and to check what they recalled against the code. In practice the triage, code, fix and retro agents searched once, at the start, and the review agent's main agent never did.", "2": "used for the other five issues. They ask every agent to search for the task's subject and for the limits of its own sandbox at the start, and to plan around a known limit instead of re-running a step that cannot work."}, "notes": ["Cost is fullsend's own estimate for each run, not a bill.", "Input tokens include cached tokens, which cost much less than fresh ones.", "Each issue ran once per side. One issue proves little; the direction across the five issues under the revised instructions is the result, not any single percentage.", "Each repository's own follow-up work, such as issues its retro agent filed and their fixes, is left out of these figures."], "findings": [{"head": "First instructions: lessons recalled, then ignored", "text": "With the first instructions, memory cost more on both issues (+27% and +10%). Agents recalled lessons about their sandbox's limits and then ran the failing steps anyway.", "links": []}, {"head": "Revised instructions: cheaper and sooner on 5 of 5", "text": "With the revised instructions, all five issues were cheaper and faster with memory: $43.28 against $58.87 (−26%), 3h 35m against 5h 12m (−31%), and 17 failed tool calls against 40. The totals lean on #9157, where the side without memory needed an extra fix round: the per-issue medians are −20% cost and −31% time.", "links": []}, {"head": "One saved lesson changed every review", "text": "Most of the saving came from the review. With memory, the review agent's main agent wrote each sub-agent's brief to a file and sent a short pointer, as an earlier review had saved in memory. All 10 reviews with memory under the revised instructions did this, and 1 of the other 17. Its median output was 14,694 tokens against 50,248.", "links": [{"label": "the review that saved the lesson", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45172423058"}, {"label": "the review without memory that found it itself", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45418944781"}]}, {"head": "39 of 71 known problems avoided", "text": "Agents ran into problems that a stored lesson already described, such as commands the sandbox blocks and checks that cannot work there. Under the revised instructions such a problem came up on either side in 71 cases, and the side with memory avoided 39 of them.", "links": []}, {"head": "Memory hid a problem that needed a real fix", "text": "Memory can hide a problem that deserves a real fix. With memory, agents worked around six tests that fail only in the sandbox, and the retro filed nothing. Without memory, the retro filed the root cause. fullsend's agents fixed it upstream the same day it was reported there.", "links": [{"label": "the retro with memory", "url": "https://github.com/ascerra/fullsend-memory-poc/pull/19#issuecomment-7114697861"}, {"label": "the issue filed without memory", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/15"}, {"label": "fullsend#9832", "url": "https://github.com/fullsend-ai/fullsend/issues/9832"}, {"label": "its fix, fullsend#9834", "url": "https://github.com/fullsend-ai/fullsend/pull/9834"}]}], "updated": "17 Dec 2026", "pairs": [{"n": 1, "upstream": "9572", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9572", "title": "A glob carve-out copies the wrong glob entry", "setup": 1, "notes": ["Ran first, while memory held almost nothing, under the first memory instructions.", "The two copies were posted 2 hours 11 minutes apart, because the repository without memory was set up after it. From #9320 on, both copies were posted within two seconds of each other."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/8", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/10", "cost": 5.6061, "input": 6091361, "output": 91817, "seconds": 1620, "turns": 78, "tools": 117, "failed": 5, "memory_calls": 13, "reviews": 1, "fixes": 0, "verdict": "approved", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45084643826", "seconds": 217, "cost": 0.4981, "input": 348487, "output": 6826, "turns": 14, "tools": 12, "failed": 1, "memory_calls": 2, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45084970059", "seconds": 733, "cost": 1.155, "input": 1964451, "output": 12271, "turns": 33, "tools": 31, "failed": 1, "memory_calls": 4, "note": null}, {"agent": "review", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45086076816", "seconds": 621, "cost": 3.953, "input": 3778423, "output": 72720, "turns": 31, "tools": 74, "failed": 3, "memory_calls": 7, "note": null}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45095962100", "seconds": 745, "cost": 3.1513, "input": 2967073, "output": 42820, "turns": 15, "tools": 69, "failed": 3, "memory_calls": 4, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/3", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/4", "cost": 4.4078, "input": 4376765, "output": 75403, "seconds": 1440, "turns": 64, "tools": 95, "failed": 2, "memory_calls": 0, "reviews": 1, "fixes": 0, "verdict": "approved", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45097016611", "seconds": 233, "cost": 0.4808, "input": 356813, "output": 9945, "turns": 14, "tools": 12, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45097387218", "seconds": 663, "cost": 0.9838, "input": 1454854, "output": 10359, "turns": 25, "tools": 23, "failed": 0, "memory_calls": 0, "note": null}, {"agent": "review", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45098424562", "seconds": 510, "cost": 2.9432, "input": 2565098, "output": 55099, "turns": 25, "tools": 60, "failed": 1, "memory_calls": 0, "note": null}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45158949792", "seconds": 474, "cost": 2.3562, "input": 1937010, "output": 32596, "turns": 5, "tools": 55, "failed": 5, "memory_calls": 0, "note": null}}}, {"n": 2, "upstream": "9320", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9320", "title": "repos uninstall writes back the repos.yaml it loaded before teardown", "setup": 1, "notes": ["The first issue where lessons existed beforehand. Agents recalled lessons about their sandbox's limits and then ran the failing steps anyway.", "The side without memory was merged with two low findings open, after a maintainer stopped its second fix run."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/12", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/13", "cost": 11.2978, "input": 14537106, "output": 176456, "seconds": 3321, "turns": 190, "tools": 254, "failed": 5, "memory_calls": 30, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45159288772", "seconds": 228, "cost": 0.5912, "input": 472845, "output": 6487, "turns": 17, "tools": 15, "failed": 0, "memory_calls": 3, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45159879176", "seconds": 949, "cost": 1.7133, "input": 3479716, "output": 18579, "turns": 48, "tools": 46, "failed": 1, "memory_calls": 6, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45162250883", "seconds": 622, "cost": 4.2566, "input": 4537355, "output": 74291, "turns": 36, "tools": 88, "failed": 1, "memory_calls": 11, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45163898226", "seconds": 945, "cost": 1.5795, "input": 2788549, "output": 22264, "turns": 57, "tools": 52, "failed": 2, "memory_calls": 5, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45166298921", "seconds": 543, "cost": 3.1572, "input": 3258641, "output": 54835, "turns": 32, "tools": 53, "failed": 1, "memory_calls": 5, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45168877242", "seconds": 472, "cost": 2.5671, "input": 3460473, "output": 32779, "turns": 8, "tools": 60, "failed": 2, "memory_calls": 4, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/5", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/6", "cost": 10.2811, "input": 11463548, "output": 175166, "seconds": 3141, "turns": 148, "tools": 204, "failed": 6, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "changes requested after one fix round; merged by a maintainer", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45159289926", "seconds": 213, "cost": 0.4737, "input": 304078, "output": 6102, "turns": 12, "tools": 10, "failed": 0, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45159841828", "seconds": 892, "cost": 1.394, "input": 2593858, "output": 14748, "turns": 34, "tools": 32, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45162056362", "seconds": 670, "cost": 3.8827, "input": 3622497, "output": 72818, "turns": 33, "tools": 73, "failed": 1, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45163844558", "seconds": 739, "cost": 1.125, "input": 1668302, "output": 13981, "turns": 36, "tools": 31, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45165719873", "seconds": 590, "cost": 3.4057, "input": 3274813, "output": 67517, "turns": 33, "tools": 58, "failed": 1, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45168883955", "seconds": 917, "cost": 5.0658, "input": 6352390, "output": 69552, "turns": 6, "tools": 116, "failed": 7, "memory_calls": 0, "note": null}}}, {"n": 3, "upstream": "9596", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9596", "title": "repos install flags the managed Jira credential as an orphan variable", "setup": 2, "notes": ["The first issue under the revised instructions. Both reviews with memory briefed their sub-agents through files."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/16", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/17", "cost": 7.3271, "input": 8930521, "output": 72417, "seconds": 2343, "turns": 138, "tools": 223, "failed": 2, "memory_calls": 56, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45177134783", "seconds": 214, "cost": 0.5822, "input": 411579, "output": 6216, "turns": 15, "tools": 13, "failed": 0, "memory_calls": 4, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45177738606", "seconds": 746, "cost": 0.9108, "input": 1375645, "output": 8217, "turns": 29, "tools": 27, "failed": 0, "memory_calls": 6, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45179701906", "seconds": 379, "cost": 2.6748, "input": 3444216, "output": 28718, "turns": 16, "tools": 88, "failed": 0, "memory_calls": 21, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45180754623", "seconds": 609, "cost": 0.8952, "input": 1319544, "output": 10712, "turns": 43, "tools": 37, "failed": 1, "memory_calls": 9, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45182478310", "seconds": 341, "cost": 2.2641, "input": 2379537, "output": 18554, "turns": 35, "tools": 58, "failed": 1, "memory_calls": 16, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45204806283", "seconds": 559, "cost": 3.791, "input": 4203110, "output": 55701, "turns": 29, "tools": 91, "failed": 3, "memory_calls": 7, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/8", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/9", "cost": 8.5497, "input": 8462431, "output": 146549, "seconds": 2508, "turns": 107, "tools": 163, "failed": 8, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45177138285", "seconds": 227, "cost": 0.5535, "input": 320160, "output": 8925, "turns": 14, "tools": 11, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45177772649", "seconds": 563, "cost": 0.7945, "input": 1103075, "output": 7754, "turns": 24, "tools": 22, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45179230930", "seconds": 563, "cost": 3.6644, "input": 3486463, "output": 63517, "turns": 10, "tools": 62, "failed": 1, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45180757720", "seconds": 533, "cost": 0.7541, "input": 937901, "output": 8233, "turns": 28, "tools": 23, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45182240873", "seconds": 595, "cost": 2.7832, "input": 2614832, "output": 58120, "turns": 31, "tools": 45, "failed": 2, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45204770531", "seconds": 690, "cost": 3.0309, "input": 3018206, "output": 35934, "turns": 4, "tools": 67, "failed": 2, "memory_calls": 0, "note": null}}}, {"n": 4, "upstream": "9571", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9571", "title": "repos install: convergence lists glob orgs again after the preflights", "setup": 2, "notes": ["The review of the side without memory ended with comments only: three low findings in code its fix agent had just added. A maintainer merged it as it stood."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/18", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/19", "cost": 10.734, "input": 17082094, "output": 121505, "seconds": 2907, "turns": 160, "tools": 301, "failed": 3, "memory_calls": 54, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45208044072", "seconds": 269, "cost": 0.6863, "input": 667482, "output": 7627, "turns": 21, "tools": 19, "failed": 1, "memory_calls": 5, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45208885800", "seconds": 997, "cost": 2.6278, "input": 6085113, "output": 27426, "turns": 69, "tools": 67, "failed": 0, "memory_calls": 7, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45212015792", "seconds": 477, "cost": 3.7082, "input": 5098163, "output": 44376, "turns": 14, "tools": 109, "failed": 0, "memory_calls": 21, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45213582333", "seconds": 701, "cost": 1.2451, "input": 2275438, "output": 14674, "turns": 50, "tools": 46, "failed": 2, "memory_calls": 7, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45215844260", "seconds": 413, "cost": 2.4666, "input": 2955898, "output": 27402, "turns": 6, "tools": 60, "failed": 0, "memory_calls": 14, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45270058797", "seconds": 499, "cost": 2.7966, "input": 3034439, "output": 38218, "turns": 8, "tools": 74, "failed": 4, "memory_calls": 9, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/11", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/12", "cost": 15.165, "input": 20218917, "output": 264307, "seconds": 4195, "turns": 182, "tools": 346, "failed": 8, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "comments only after one fix round; merged by a maintainer", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45208050271", "seconds": 218, "cost": 0.4899, "input": 511950, "output": 7455, "turns": 18, "tools": 16, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45208775705", "seconds": 1319, "cost": 2.2637, "input": 5029308, "output": 26297, "turns": 55, "tools": 53, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45212921194", "seconds": 637, "cost": 4.7575, "input": 5179038, "output": 87571, "turns": 31, "tools": 104, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45214975230", "seconds": 1236, "cost": 2.141, "input": 3404665, "output": 41143, "turns": 69, "tools": 64, "failed": 3, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45218906585", "seconds": 737, "cost": 5.5129, "input": 6093956, "output": 101841, "turns": 9, "tools": 109, "failed": 1, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45270002857", "seconds": 936, "cost": 5.6838, "input": 7096623, "output": 81424, "turns": 5, "tools": 134, "failed": 4, "memory_calls": 0, "note": null}}}, {"n": 5, "upstream": "9564", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9564", "title": "agent set --effort writes an inherited model to config.yaml", "setup": 2, "notes": ["Both code agents chose the same fix, and both first reviews found the same defect in it."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/20", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/21", "cost": 7.9083, "input": 10287731, "output": 87668, "seconds": 2701, "turns": 121, "tools": 229, "failed": 2, "memory_calls": 53, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45309356818", "seconds": 199, "cost": 0.5452, "input": 345558, "output": 6078, "turns": 16, "tools": 14, "failed": 0, "memory_calls": 6, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45309778103", "seconds": 740, "cost": 1.1762, "input": 2024864, "output": 12706, "turns": 40, "tools": 38, "failed": 2, "memory_calls": 6, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45311325494", "seconds": 453, "cost": 3.1921, "input": 3667148, "output": 34703, "turns": 13, "tools": 93, "failed": 0, "memory_calls": 23, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45312281776", "seconds": 933, "cost": 1.1891, "input": 1924534, "output": 14472, "turns": 42, "tools": 37, "failed": 0, "memory_calls": 5, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45314211876", "seconds": 313, "cost": 1.8057, "input": 2325627, "output": 19709, "turns": 10, "tools": 47, "failed": 0, "memory_calls": 13, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45378159934", "seconds": 471, "cost": 2.5229, "input": 2353638, "output": 36292, "turns": 9, "tools": 65, "failed": 4, "memory_calls": 17, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/17", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/18", "cost": 9.0348, "input": 9887695, "output": 145483, "seconds": 3332, "turns": 120, "tools": 191, "failed": 5, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45309358140", "seconds": 196, "cost": 0.4933, "input": 296607, "output": 7541, "turns": 13, "tools": 11, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45309795010", "seconds": 1188, "cost": 1.0894, "input": 1959108, "output": 14268, "turns": 35, "tools": 33, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45312229274", "seconds": 564, "cost": 3.6311, "input": 3211004, "output": 61906, "turns": 7, "tools": 67, "failed": 0, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45313403503", "seconds": 745, "cost": 0.9666, "input": 1496446, "output": 10879, "turns": 36, "tools": 31, "failed": 3, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45314915280", "seconds": 592, "cost": 2.8544, "input": 2924530, "output": 50889, "turns": 29, "tools": 49, "failed": 0, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45378169228", "seconds": 661, "cost": 3.2955, "input": 4291572, "output": 42117, "turns": 5, "tools": 87, "failed": 3, "memory_calls": 0, "note": null}}}, {"n": 6, "upstream": "9197", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9197", "title": "scan context reports \"All context files clean\" when requested files cannot be read", "setup": 2, "notes": ["The change was in internal/cli, where six tests fail only in the agents' sandbox. The agents with memory ran only the tests for the changed code; the agents without memory ran the whole package three times."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/22", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/23", "cost": 7.7735, "input": 10068405, "output": 75878, "seconds": 2099, "turns": 112, "tools": 233, "failed": 3, "memory_calls": 56, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45388818069", "seconds": 235, "cost": 0.6053, "input": 480444, "output": 7241, "turns": 20, "tools": 18, "failed": 0, "memory_calls": 6, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45389440176", "seconds": 605, "cost": 1.1435, "input": 1845331, "output": 12090, "turns": 37, "tools": 35, "failed": 1, "memory_calls": 9, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45391047938", "seconds": 366, "cost": 2.9556, "input": 3572324, "output": 27158, "turns": 10, "tools": 87, "failed": 0, "memory_calls": 20, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45392054865", "seconds": 503, "cost": 0.8207, "input": 1440971, "output": 8214, "turns": 39, "tools": 35, "failed": 2, "memory_calls": 8, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45393448814", "seconds": 340, "cost": 2.2484, "input": 2729335, "output": 21175, "turns": 6, "tools": 58, "failed": 0, "memory_calls": 13, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45402257561", "seconds": 550, "cost": 2.6067, "input": 2888627, "output": 37387, "turns": 7, "tools": 72, "failed": 5, "memory_calls": 14, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/19", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/20", "cost": 9.7355, "input": 10186682, "output": 170787, "seconds": 3180, "turns": 147, "tools": 207, "failed": 8, "memory_calls": 0, "reviews": 2, "fixes": 1, "verdict": "approved after one fix round", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45388825366", "seconds": 227, "cost": 0.4708, "input": 356004, "output": 5989, "turns": 16, "tools": 13, "failed": 1, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45389407017", "seconds": 1042, "cost": 1.1568, "input": 2030950, "output": 13033, "turns": 37, "tools": 35, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45392153695", "seconds": 604, "cost": 4.0811, "input": 4087611, "output": 75267, "turns": 37, "tools": 83, "failed": 3, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45393806644", "seconds": 625, "cost": 0.6318, "input": 803468, "output": 6652, "turns": 26, "tools": 21, "failed": 0, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45395529153", "seconds": 638, "cost": 3.395, "input": 2908649, "output": 69846, "turns": 31, "tools": 55, "failed": 2, "memory_calls": 0, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45402273246", "seconds": 612, "cost": 1.2453, "input": 1267382, "output": 19665, "turns": 26, "tools": 32, "failed": 4, "memory_calls": 0, "note": null}}}, {"n": 7, "upstream": "9157", "upstream_url": "https://github.com/fullsend-ai/fullsend/issues/9157", "title": "envmanifest: \"export -n NAME\" is recorded as exporting NAME", "setup": 2, "notes": ["Neither side was approved. Both code agents grew a small shell parser and each review kept finding edge cases in it; the side without memory needed a second fix round.", "Both pull requests were closed without merging when the experiment stopped. The retro still ran on each."], "memory": {"issue": "https://github.com/ascerra/fullsend-memory-poc/issues/26", "pr": "https://github.com/ascerra/fullsend-memory-poc/pull/27", "cost": 9.5397, "input": 11164563, "output": 135074, "seconds": 2826, "turns": 136, "tools": 237, "failed": 7, "memory_calls": 55, "reviews": 2, "fixes": 1, "verdict": "comments only after one fix round; closed unmerged", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45409296704", "seconds": 213, "cost": 0.5144, "input": 264975, "output": 5948, "turns": 14, "tools": 12, "failed": 0, "memory_calls": 5, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45409997099", "seconds": 665, "cost": 1.2077, "input": 1803677, "output": 17161, "turns": 36, "tools": 34, "failed": 3, "memory_calls": 7, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45412035886", "seconds": 421, "cost": 2.9192, "input": 3051744, "output": 31629, "turns": 13, "tools": 75, "failed": 0, "memory_calls": 18, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45413339267", "seconds": 805, "cost": 1.5415, "input": 2207735, "output": 27161, "turns": 54, "tools": 48, "failed": 2, "memory_calls": 6, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45415882527", "seconds": 682, "cost": 3.3569, "input": 3836432, "output": 53175, "turns": 19, "tools": 68, "failed": 2, "memory_calls": 19, "note": 2}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45433259545", "seconds": 1379, "cost": 4.3401, "input": 5835743, "output": 51343, "turns": 39, "tools": 106, "failed": 4, "memory_calls": 18, "note": null}}, "baseline": {"issue": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/21", "pr": "https://github.com/ascerra/fullsend-memory-poc-baseline/pull/22", "cost": 16.3866, "input": 16459946, "output": 313000, "seconds": 5490, "turns": 216, "tools": 304, "failed": 11, "memory_calls": 0, "reviews": 3, "fixes": 2, "verdict": "comments only after two fix rounds; closed unmerged", "runs": [{"agent": "triage", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45409308001", "seconds": 244, "cost": 0.4641, "input": 249022, "output": 7429, "turns": 12, "tools": 10, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "code", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45410076693", "seconds": 893, "cost": 0.8055, "input": 1422373, "output": 11634, "turns": 31, "tools": 29, "failed": 2, "memory_calls": 0, "note": null}, {"agent": "review 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45412806370", "seconds": 714, "cost": 3.9142, "input": 3268367, "output": 82606, "turns": 33, "tools": 58, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "fix 1", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45415072582", "seconds": 1229, "cost": 1.7891, "input": 2604173, "output": 33815, "turns": 54, "tools": 48, "failed": 2, "memory_calls": 0, "note": 1}, {"agent": "review 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45418944781", "seconds": 611, "cost": 3.6115, "input": 3453417, "output": 62694, "turns": 9, "tools": 63, "failed": 1, "memory_calls": 0, "note": 2}, {"agent": "fix 2", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45420920233", "seconds": 1053, "cost": 1.4565, "input": 1812564, "output": 26575, "turns": 42, "tools": 37, "failed": 1, "memory_calls": 0, "note": 2}, {"agent": "review 3", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45424385260", "seconds": 672, "cost": 4.3457, "input": 3650030, "output": 88247, "turns": 35, "tools": 59, "failed": 1, "memory_calls": 0, "note": 3}], "retro": {"agent": "retro", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45433270761", "seconds": 918, "cost": 4.2887, "input": 4805416, "output": 67220, "turns": 5, "tools": 94, "failed": 6, "memory_calls": 0, "note": null}}}], "problems": {"issues": ["9572", "9320", "9596", "9571", "9564", "9197", "9157"], "rows": [{"problem": "pre-commit run cannot fetch its hooks in the sandbox (TLS error)", "cells": {"9572": {"memory": 1, "baseline": 1, "lesson": false}, "9320": {"memory": 2, "baseline": 2, "lesson": true}, "9596": {"memory": 2, "baseline": 2, "lesson": true}, "9571": {"memory": 1, "baseline": 2, "lesson": true}, "9564": {"memory": 2, "baseline": 2, "lesson": true}, "9197": {"memory": 1, "baseline": 2, "lesson": true}, "9157": {"memory": 2, "baseline": 3, "lesson": true}}, "effect": "repeated"}, {"problem": "Reading .pre-commit-config.yaml to work out which hooks to run by hand", "cells": {"9572": {"memory": 3, "baseline": 2, "lesson": false}, "9320": {"memory": 3, "baseline": 4, "lesson": true}, "9596": {"memory": 3, "baseline": 2, "lesson": true}, "9571": {"memory": 2, "baseline": 4, "lesson": true}, "9564": {"memory": 4, "baseline": 2, "lesson": true}, "9197": {"memory": 3, "baseline": 3, "lesson": true}, "9157": {"memory": 3, "baseline": 4, "lesson": true}}, "effect": "repeated"}, {"problem": "semgrep-scan cannot download its ruleset", "cells": {"9572": {"memory": 1, "baseline": 1, "lesson": false}, "9320": {"memory": 1, "baseline": 2, "lesson": true}, "9596": {"memory": 1, "baseline": 1, "lesson": true}, "9571": {"memory": 1, "baseline": 1, "lesson": true}, "9564": {"memory": 1, "baseline": 1, "lesson": true}, "9197": {"memory": 1, "baseline": 2, "lesson": true}, "9157": {"memory": 2, "baseline": 1, "lesson": true}}, "effect": "repeated"}, {"problem": "Whole go test ./internal/cli/ run: 6 tests fail only in the sandbox, about 2 minutes a run", "cells": {"9572": {"memory": null, "baseline": null, "lesson": false}, "9320": {"memory": 3, "baseline": 3, "lesson": true}, "9596": {"memory": null, "baseline": null, "lesson": false}, "9571": {"memory": 1, "baseline": 3, "lesson": true}, "9564": {"memory": 2, "baseline": 3, "lesson": true}, "9197": {"memory": 0, "baseline": 3, "lesson": true}, "9157": {"memory": null, "baseline": null, "lesson": false}}, "effect": ""}, {"problem": "Re-running the 6 sandbox-only tests on the base code to prove they are unrelated", "cells": {"9572": {"memory": null, "baseline": null, "lesson": false}, "9320": {"memory": 1, "baseline": 1, "lesson": true}, "9596": {"memory": null, "baseline": null, "lesson": false}, "9571": {"memory": 1, "baseline": 2, "lesson": true}, "9564": {"memory": 1, "baseline": 2, "lesson": true}, "9197": {"memory": 0, "baseline": 2, "lesson": true}, "9157": {"memory": null, "baseline": null, "lesson": false}}, "effect": ""}, {"problem": "Tirith blocks $(( $(..) )) (the elapsed-time line in the step commands)", "cells": {"9572": {"memory": 0, "baseline": 0, "lesson": false}, "9320": {"memory": 2, "baseline": 2, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 2, "lesson": true}, "9564": {"memory": 0, "baseline": 1, "lesson": true}, "9197": {"memory": 1, "baseline": 0, "lesson": true}, "9157": {"memory": 1, "baseline": 2, "lesson": true}}, "effect": "avoided by code, repeated by fix"}, {"problem": "Tirith blocks shell functions, { } groups or heredocs inside $( )", "cells": {"9572": {"memory": 1, "baseline": 0, "lesson": false}, "9320": {"memory": 2, "baseline": 2, "lesson": true}, "9596": {"memory": 0, "baseline": 4, "lesson": true}, "9571": {"memory": 0, "baseline": 0, "lesson": true}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 2, "lesson": true}, "9157": {"memory": 1, "baseline": 3, "lesson": true}}, "effect": "avoided by review 1, repeated by review 2"}, {"problem": "The review sandbox cannot run go test (toolchain download blocked, pr-head has only the changed files)", "cells": {"9572": {"memory": 1, "baseline": 3, "lesson": false}, "9320": {"memory": 0, "baseline": 1, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 6, "lesson": true}, "9564": {"memory": 0, "baseline": 1, "lesson": true}, "9197": {"memory": 0, "baseline": 1, "lesson": true}, "9157": {"memory": 0, "baseline": 7, "lesson": true}}, "effect": "avoided"}, {"problem": "cp into a /tmp copy of the repo is denied (the copy is read-only)", "cells": {"9572": {"memory": 1, "baseline": 1, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 2, "lesson": true}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 1, "lesson": true}, "9157": {"memory": 0, "baseline": 1, "lesson": true}}, "effect": "avoided"}, {"problem": "Looking into CI's failing TestLivePerRepoScaffoldFilesMatchInstallRender", "cells": {"9572": {"memory": 0, "baseline": 0, "lesson": true}, "9320": {"memory": 0, "baseline": 2, "lesson": true}, "9596": {"memory": 0, "baseline": 0, "lesson": true}, "9571": {"memory": 0, "baseline": 0, "lesson": true}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 0, "lesson": true}, "9157": {"memory": 0, "baseline": 0, "lesson": true}}, "effect": "did not come up"}, {"problem": "Triage writes its result before the output folder exists", "cells": {"9572": {"memory": 0, "baseline": 1, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": true}, "9596": {"memory": 0, "baseline": 1, "lesson": true}, "9571": {"memory": 0, "baseline": 0, "lesson": true}, "9564": {"memory": 0, "baseline": 1, "lesson": true}, "9197": {"memory": 0, "baseline": 0, "lesson": true}, "9157": {"memory": 0, "baseline": 1, "lesson": true}}, "effect": "avoided"}, {"problem": "Triage's issue lookup passes -F number:=N to gh api graphql, which GitHub rejects", "cells": {"9572": {"memory": 1, "baseline": 0, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": false}, "9596": {"memory": 0, "baseline": 1, "lesson": false}, "9571": {"memory": 1, "baseline": 1, "lesson": false}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 1, "lesson": true}, "9157": {"memory": 0, "baseline": 1, "lesson": true}}, "effect": "avoided"}, {"problem": "The fix agent's result check refuses a CI classification that is not on its list (such as unknown)", "cells": {"9572": {"memory": null, "baseline": null, "lesson": false}, "9320": {"memory": 0, "baseline": 0, "lesson": false}, "9596": {"memory": 0, "baseline": 0, "lesson": false}, "9571": {"memory": 1, "baseline": 0, "lesson": false}, "9564": {"memory": 0, "baseline": 0, "lesson": true}, "9197": {"memory": 0, "baseline": 0, "lesson": true}, "9157": {"memory": 0, "baseline": 0, "lesson": true}}, "effect": "did not come up"}], "asides": [{"problem": "All of these", "cells": {"9572": "10 / 9", "9320": "14 / 19", "9596": "6 / 14", "9571": "8 / 23", "9564": "10 / 13", "9197": "6 / 17", "9157": "9 / 23"}}, {"problem": "Time the commands that hit them took", "cells": {"9572": "0m 07s / 2m 29s", "9320": "7m 58s / 7m 34s", "9596": "2m 09s / 1m 02s", "9571": "2m 34s / 9m 40s", "9564": "5m 31s / 6m 43s", "9197": "0m 27s / 10m 40s", "9157": "0m 38s / 1m 03s"}}, {"problem": "Avoided with memory, of the problems a lesson already described that came up on either side", "cells": {"9572": null, "9320": "2 of 11", "9596": "8 of 13", "9571": "9 of 15", "9564": "4 of 12", "9197": "11 of 16", "9157": "7 of 15"}}], "intro": "Agents save a lesson when they hit a limit of their sandbox, such as a command that cannot work there. This table counts how often each side hit those same problems during an issue. If memory works, the count with memory should fall below the count without it wherever a lesson was already known."}, "when": "Experiment 32 · runs from 22 to 24 Nov 2026 · one run per side per issue", "lede": "Seven fullsend bug reports were each copied into two test repositories that were alike except for a shared memory of what earlier agent runs had learned. After one revision of the memory instructions, each of the five remaining issues cost less and reached its last review verdict sooner with memory.", "setup": [{"name": "Agents", "tag": "In the test repository", "text": "fullsend's stock triage, code, review, fix and retro agents, run by GitHub Actions in the test repository.", "url": null}, {"name": "Gateway", "tag": "Built for the experiment", "text": "Checks each run's own GitHub App token, pins every read and write to that repository, and holds a save until the run is confirmed finished.", "url": null}, {"name": "recalld 2.2.0", "tag": "The memory store", "text": "One memory store on a virtual machine with no public address, set up only for this experiment. It had no backup and no copy elsewhere.", "url": "https://github.com/calebevans/recalld"}], "after": [{"title": "Briefing review sub-agents through files", "steps": [{"when": "23 Nov", "label": "A review saves the technique as a lesson", "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45172423058", "done": false}, {"when": "23 to 24 Nov", "label": "All 10 later reviews with memory use it", "url": null, "done": false}, {"when": "2 Dec", "label": "Reported for every fullsend review, agents#2245", "url": "https://github.com/fullsend-ai/agents/issues/2245", "done": false}, {"when": "16 Dec", "label": "Merged for every fullsend review, agents#2485", "url": "https://github.com/fullsend-ai/agents/pull/2485", "done": true}]}, {"title": "Six tests that fail only in the agent sandbox", "steps": [{"when": "", "label": "With memory, agents work around them and the retro files nothing", "url": "https://github.com/ascerra/fullsend-memory-poc/pull/19#issuecomment-7114697861", "done": false}, {"when": "24 Nov", "label": "Without memory, the retro files the root cause", "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/issues/15", "done": false}, {"when": "24 Nov", "label": "Reported upstream, fullsend#9832", "url": "https://github.com/fullsend-ai/fullsend/issues/9832", "done": false}, {"when": "24 Nov", "label": "Fixed upstream, fullsend#9834", "url": "https://github.com/fullsend-ai/fullsend/pull/9834", "done": true}]}], "reviews": [{"issue": 9572, "side": "memory", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45086076816", "files": false, "tokens": 52098, "seconds": 428, "setup": 1}, {"issue": 9572, "side": "baseline", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45098424562", "files": false, "tokens": 41149, "seconds": 320, "setup": 1}, {"issue": 9320, "side": "memory", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45162250883", "files": false, "tokens": 50168, "seconds": 453, "setup": 1}, {"issue": 9320, "side": "memory", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45166298921", "files": false, "tokens": 42269, "seconds": 348, "setup": 1}, {"issue": 9320, "side": "baseline", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45162056362", "files": false, "tokens": 50248, "seconds": 481, "setup": 1}, {"issue": 9320, "side": "baseline", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45165719873", "files": false, "tokens": 50729, "seconds": 426, "setup": 1}, {"issue": 9596, "side": "memory", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45179701906", "files": true, "tokens": 14868, "seconds": 188, "setup": 2}, {"issue": 9596, "side": "memory", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45182478310", "files": true, "tokens": 13056, "seconds": 155, "setup": 2}, {"issue": 9596, "side": "baseline", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45179230930", "files": false, "tokens": 48787, "seconds": 399, "setup": 2}, {"issue": 9596, "side": "baseline", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45182240873", "files": false, "tokens": 50830, "seconds": 409, "setup": 2}, {"issue": 9571, "side": "memory", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45212015792", "files": true, "tokens": 16447, "seconds": 309, "setup": 2}, {"issue": 9571, "side": "memory", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45215844260", "files": true, "tokens": 15272, "seconds": 186, "setup": 2}, {"issue": 9571, "side": "baseline", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45212921194", "files": false, "tokens": 49733, "seconds": 447, "setup": 2}, {"issue": 9571, "side": "baseline", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45218906585", "files": false, "tokens": 56229, "seconds": 535, "setup": 2}, {"issue": 9564, "side": "memory", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45311325494", "files": true, "tokens": 15905, "seconds": 261, "setup": 2}, {"issue": 9564, "side": "memory", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45314211876", "files": true, "tokens": 13609, "seconds": 154, "setup": 2}, {"issue": 9564, "side": "baseline", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45312229274", "files": false, "tokens": 45538, "seconds": 367, "setup": 2}, {"issue": 9564, "side": "baseline", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45314915280", "files": false, "tokens": 37996, "seconds": 360, "setup": 2}, {"issue": 9197, "side": "memory", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45391047938", "files": true, "tokens": 13093, "seconds": 180, "setup": 2}, {"issue": 9197, "side": "memory", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45393448814", "files": true, "tokens": 13509, "seconds": 150, "setup": 2}, {"issue": 9197, "side": "baseline", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45392153695", "files": false, "tokens": 51750, "seconds": 437, "setup": 2}, {"issue": 9197, "side": "baseline", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45395529153", "files": false, "tokens": 57116, "seconds": 467, "setup": 2}, {"issue": 9157, "side": "memory", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45412035886", "files": true, "tokens": 14519, "seconds": 240, "setup": 2}, {"issue": 9157, "side": "memory", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc/actions/runs/45415882527", "files": true, "tokens": 25117, "seconds": 466, "setup": 2}, {"issue": 9157, "side": "baseline", "round": 1, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45412806370", "files": false, "tokens": 63084, "seconds": 511, "setup": 2}, {"issue": 9157, "side": "baseline", "round": 2, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45418944781", "files": true, "tokens": 26922, "seconds": 446, "setup": 2}, {"issue": 9157, "side": "baseline", "round": 3, "url": "https://github.com/ascerra/fullsend-memory-poc-baseline/actions/runs/45424385260", "files": false, "tokens": 52695, "seconds": 469, "setup": 2}]}</script>
+<script>const D = JSON.parse(document.getElementById('data').textContent);
 const el = (tag, attrs, text) => { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
 const svg = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const $ = id => document.getElementById(id);
 const none = '–';
-const money = v => v == null ? none : '$' + (Math.round(v * 100 + 1e-9) / 100).toFixed(2);   // half up, as the report rounds ($15.165 is $15.17)
+const half = v => Math.sign(v) * Math.round(Math.abs(v) + 1e-9);   // half away from zero, as the report rounds
+const money = v => v == null ? none : '$' + (Math.round(v * 100 + 1e-9) / 100).toFixed(2);
 const compact = v => v == null ? none : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : v.toLocaleString('en-US');
 const dur = s => s == null ? none : Math.floor(s / 60) + 'm ' + String(Math.round(s % 60)).padStart(2, '0') + 's';
+const hm = s => { const m = Math.round(s / 60); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
 const plain = v => v == null ? none : String(v);
-const signed = (v, unit) => (v > 0 ? '+' : v < 0 ? '−' : '') + (unit === '%' ? Math.abs(v).toFixed(0) + '%' : String(Math.abs(v)));
-const link = (url, text) => url ? el('a', {href: url, rel: 'noopener'}, text) : document.createTextNode(text);
+const thousands = v => Math.round(v).toLocaleString('en-US');
+const link = (url, text) => url ? el('a', {href: url, rel: 'noopener'}, text) : el('span', {}, text);
+const sum = xs => xs.reduce((a, b) => a + b, 0);
+const median = xs => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 
 const METRICS = [
-  {key: 'cost', label: 'Cost per issue', hint: 'the tool’s own estimate', fmt: money, unit: '%'},
-  {key: 'input', label: 'Input tokens', hint: 'cached tokens included', fmt: compact, unit: '%'},
-  {key: 'seconds', label: 'Time to the last review verdict', hint: 'from the issue being opened', fmt: dur, unit: '%'},
-  {key: 'failed', label: 'Failed tool calls', hint: 'a difference in count, not percent', fmt: plain, unit: ''},
+  {key: 'cost', label: 'Cost', fmt: money, unit: '%'},
+  {key: 'input', label: 'Input tokens', fmt: compact, unit: '%'},
+  {key: 'seconds', label: 'Time to last verdict', fmt: dur, unit: '%'},
+  {key: 'failed', label: 'Failed tool calls', fmt: plain, unit: ''},
 ];
 const both = (p, k) => p.memory[k] != null && p.baseline[k] != null;
-const diff = (p, m) => !both(p, m.key) ? null : m.unit === '%' ? (p.memory[m.key] / p.baseline[m.key] - 1) * 100 : p.memory[m.key] - p.baseline[m.key];
-const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
-
-// ---- heading
-document.getElementById('title').textContent = D.title;
-for (const line of D.intro) document.getElementById('intro').append(el('p', {}, line));
-
-// ---- headline tiles
-const tiles = document.getElementById('tiles');
-function tile(label, value, lines) {
-  const t = el('div', {class: 'card tile'});
-  t.append(el('div', {class: 'label'}, label), el('div', {class: 'value'}, value));
-  (lines || []).forEach((nodes, i) => { const d = el('div', {class: i ? 'delta was' : 'delta'}); d.append(...nodes); t.append(d); });
-  tiles.append(t);
+const diff = (p, m) => !both(p, m.key) ? null : m.unit === '%' ? half((p.memory[m.key] / p.baseline[m.key] - 1) * 100) : p.memory[m.key] - p.baseline[m.key];
+// Lower is better for every measure here, so less is drawn as good.
+function delta(v, unit) {
+  if (v == null) return el('span', {class: 'delta'}, none);
+  const cls = v < 0 ? 'delta good' : v > 0 ? 'delta bad' : 'delta';
+  return el('span', {class: cls + ' num'}, v === 0 ? 'same' : (v < 0 ? '▼ ' : '▲ ') + Math.abs(v) + unit);
 }
-// When the memory instructions have changed, the tiles show the issues since
-// the change; the difference under the earlier instructions follows below it.
 const setups = [...new Set(D.pairs.map(p => p.setup))];
 const latest = Math.max(...setups);
 const current = D.pairs.filter(p => p.setup === latest);
-const earlier = D.pairs.filter(p => p.setup !== latest);
-const issues = n => n + (n === 1 ? ' issue' : ' issues');
-document.getElementById('tiles-note').textContent = earlier.length
-  ? 'Average per issue under the revised memory instructions (' + issues(current.length) + '), for the runs with memory compared with the runs without it. '
-    + 'The second line of each tile is the same comparison under the first instructions (' + issues(earlier.length) + ').'
-  : 'Average per issue for the runs with memory, compared with the runs without it.';
-tile('Issues handled by both repositories', String(D.pairs.length),
-  earlier.length ? [[document.createTextNode(current.length + ' under the revised instructions')]] : null);
-const tidy = (m, v) => m.unit === '%' ? (m.key === 'cost' ? v : Math.round(v)) : Number(v.toFixed(1));
-function compare(ps, m) {
-  const a = mean(ps.map(p => p.memory[m.key])), b = mean(ps.map(p => p.baseline[m.key]));
-  const same = Math.abs(a - b) < 1e-9, worse = a > b;
-  const amount = m.unit === '%' ? Math.abs((a / b - 1) * 100).toFixed(0) + '%' : String(Number(Math.abs(a - b).toFixed(1)));
-  return {a, b, same, worse, text: same ? 'the same' : amount + ' ' + (worse ? 'more' : m.unit === '%' ? 'less' : 'fewer')};
-}
-for (const m of METRICS) {
-  const ps = current.filter(p => both(p, m.key));
-  if (!ps.length) continue;
-  const c = compare(ps, m);
-  const icon = el('span', {class: 'icon ' + (c.same ? '' : c.worse ? 'worse' : 'better'), 'aria-hidden': 'true'}, c.same ? '●' : c.worse ? '▲' : '▼');
-  const lines = [[icon, document.createTextNode(c.same ? 'the same as without memory' : c.text + ' than without memory (' + m.fmt(tidy(m, c.b)) + ')')]];
-  const old = earlier.filter(p => both(p, m.key));
-  if (old.length) lines.push([document.createTextNode('First instructions: ' + compare(old, m).text)]);
-  tile(m.label, m.fmt(tidy(m, c.a)), lines);
-}
-
-// ---- what the runs showed
-if (D.findings && D.findings.length) {
-  document.getElementById('findings-section').hidden = false;
-  const list = document.getElementById('findings');
-  for (const f of D.findings) {
-    const li = el('li', {}, f.text);
-    (f.links || []).forEach((l, i) => { li.append(i ? ', ' : ' (', link(l.url, l.label)); });
-    if ((f.links || []).length) li.append(')');
-    list.append(li);
-  }
-}
-
-// ---- legend
-const legend = document.getElementById('legend');
-for (const [cls, text] of [['more', 'Memory used more'], ['less', 'Memory used less']]) {
-  const item = el('span'); const sw = el('i'); sw.style.background = 'var(--' + cls + ')'; item.append(sw, document.createTextNode(text)); legend.append(item);
-}
+const setupName = s => setups.length < 2 ? '' : s === latest ? 'revised memory instructions' : 'first memory instructions';
 
 // ---- tooltip
-const tip = document.getElementById('tip');
+const tip = $('tip');
 function showTip(x, y, head, big, rows) {
-  tip.replaceChildren(el('div', {class: 'head'}, head), el('div', {class: 'big'}, big));
+  tip.replaceChildren(el('div', {class: 'head'}, head), el('div', {class: 'bigt'}, big));
   for (const [k, v] of rows) { const r = el('div', {class: 'row'}); r.append(el('span', {}, k), el('b', {}, v)); tip.append(r); }
   tip.style.display = 'block';
   const w = tip.offsetWidth, h = tip.offsetHeight;
@@ -198,109 +291,217 @@ function showTip(x, y, head, big, rows) {
   tip.style.top = Math.max(8, Math.min(y + 14, innerHeight - h - 8)) + 'px';
 }
 const hideTip = () => { tip.style.display = 'none'; };
-
-// ---- charts: one small chart per measure, a bar per issue around zero
-function niceTop(maxAbs, unit) {
-  const steps = unit === '%' ? [10, 25, 50, 100, 250, 500, 1000] : [1, 2, 5, 10, 25, 50];
-  for (const s of steps) if (maxAbs <= s * 2) return {step: s, top: Math.max(s, Math.ceil(maxAbs / s) * s)};
-  const s = steps[steps.length - 1]; return {step: s, top: Math.ceil(maxAbs / s) * s};
+function tipOn(node, make) {
+  const at = (x, y) => { const t = make(); showTip(x, y, t[0], t[1], t[2]); };
+  node.addEventListener('pointermove', e => at(e.clientX, e.clientY));
+  node.addEventListener('pointerleave', hideTip);
+  node.addEventListener('focus', () => { const b = node.getBoundingClientRect(); at(b.left + b.width / 2, b.top + b.height / 2); });
+  node.addEventListener('blur', hideTip);
 }
-function chart(m, W) {
-  const H = 216, mg = {l: 44, r: 12, t: 26, b: 28};
-  const iw = W - mg.l - mg.r, ih = H - mg.t - mg.b, n = D.pairs.length;
-  const vals = D.pairs.map(p => diff(p, m));
-  const {step, top} = niceTop(Math.max(m.unit === '%' ? 25 : 2, ...vals.filter(v => v != null).map(Math.abs)), m.unit);
-  const y = v => mg.t + ih / 2 - (v / top) * (ih / 2);
-  const s = svg('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': m.label + ': difference between the run with memory and the run without, per issue'});
-  for (let t = -top; t <= top + 1e-9; t += step) {
-    s.append(svg('line', {x1: mg.l, x2: W - mg.r, y1: y(t), y2: y(t), stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1}));
-    s.append(svg('text', {x: mg.l - 6, y: y(t) + 3.5, 'text-anchor': 'end', 'font-size': 10, fill: 'var(--muted)'}, t === 0 ? '0' : signed(t, m.unit)));
+
+// ---- heading
+$('when').textContent = D.when || '';
+$('title').textContent = D.title;
+$('lede').textContent = D.lede || '';
+
+// ---- totals for the issues under the latest instructions, drawn
+{
+  const score = $('score');
+  const tot = k => [sum(current.map(p => p.memory[k])), sum(current.map(p => p.baseline[k]))];
+  const card = (id, label, bigText, smallText) => {
+    const m = el('div', {class: 'm', id}); const h = el('div', {class: 'mh'});
+    const big = el('div', {class: 'big num'}, bigText); big.append(' ', el('small', {}, smallText));
+    h.append(el('span', {class: 'ml'}, label), big); m.append(h); score.append(m); return m;
+  };
+  const bars = (m, a, b, fmt) => {
+    const top = Math.max(a, b);
+    for (const [who, v, cls] of [['with memory', a, 'mem'], ['without', b, 'basec']]) {
+      const r = el('div', {class: 'pr'}); const t = el('div', {class: 'track'}); const i = el('i', {class: cls}); i.style.width = (v / top * 100).toFixed(1) + '%';
+      t.append(i); r.append(el('span', {class: 'who'}, who), t, el('b', {class: 'num'}, fmt(v))); m.append(r);
+    }
+  };
+  const pct = (a, b) => half((a / b - 1) * 100);
+  const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+  const [ca, cb] = tot('cost'), [ta, tb] = tot('seconds'), [fa, fb] = tot('failed');
+  bars(card('score-cost', 'Cost', sign(pct(ca, cb)), 'with memory'), ca, cb, money);
+  bars(card('score-time', 'Time to the last review verdict', sign(pct(ta, tb)), 'with memory'), ta, tb, hm);
+  const f = card('score-failed', 'Failed tool calls', String(fa), 'against ' + fb);
+  for (const [who, v, cls] of [['with memory', fa, 'mem'], ['without', fb, 'basec']]) {
+    const r = el('div', {class: 'pr'}); const q = el('div', {class: 'sq', role: 'img', 'aria-label': v + ' failed tool calls ' + who});
+    for (let i = 0; i < v; i++) q.append(el('i', {class: cls}));
+    r.append(el('span', {class: 'who'}, who), q, el('b', {class: 'num'}, String(v))); f.append(r);
   }
-  const band = iw / n, bw = Math.min(24, band * 0.5);
+  $('scope').textContent = 'Totals for the ' + current.length + ' issues run under the ' + (setupName(latest) || 'memory instructions')
+    + '. One square is one failed tool call. Cost is fullsend’s own estimate, not a bill.';
+}
+
+// ---- all issues at a glance: cost with memory against cost without
+{
+  const box = $('seven');
+  box.append(el('h2', {}, 'All ' + D.pairs.length + ' issues, in the order they ran'));
+  box.append(el('p', {}, 'Cost with memory against cost without. A bar below the line means the copy with memory cost less.'));
+  const m = METRICS[0], W = 1160, H = 150, mg = {l: 8, r: 8, t: 26, b: 24}, n = D.pairs.length;
+  const vals = D.pairs.map(p => diff(p, m)), top = Math.max(25, ...vals.filter(v => v != null).map(Math.abs)) * 1.05;
+  const ih = H - mg.t - mg.b, y = v => mg.t + ih / 2 - (v / top) * (ih / 2), band = (W - mg.l - mg.r) / n, bw = Math.min(46, band * 0.34);
+  const s = svg('svg', {viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Cost difference per issue, with memory against without'});
+  s.append(svg('line', {x1: mg.l, x2: W - mg.r, y1: y(0), y2: y(0), stroke: 'var(--herorule)', 'stroke-width': 1.5}));
   D.pairs.forEach((p, i) => {
     const x0 = mg.l + band * i, cx = x0 + band / 2, v = vals[i];
-    if (i > 0 && p.setup !== D.pairs[i - 1].setup) {
-      s.append(svg('line', {x1: x0, x2: x0, y1: mg.t - 12, y2: mg.t + ih, stroke: 'var(--axis)', 'stroke-width': 1}));
-      s.append(svg('text', {x: x0 + 4, y: mg.t - 4, 'font-size': 9.5, fill: 'var(--muted)'}, 'revised instructions'));
+    if (i === 0 || p.setup !== D.pairs[i - 1].setup) {
+      if (i > 0) s.append(svg('line', {x1: x0, x2: x0, y1: 6, y2: H - 6, stroke: 'var(--herorule)', 'stroke-width': 1.5, 'stroke-dasharray': '3 4'}));
+      if (setupName(p.setup)) s.append(svg('text', {x: x0 + (i ? 10 : 2), y: 15, 'font-size': 12}, setupName(p.setup)));
     }
-    s.append(svg('text', {x: cx, y: H - 9, 'text-anchor': 'middle', 'font-size': n > 6 ? 9.5 : 11, fill: 'var(--muted)'}, '#' + p.upstream));
-    let bar = null;
     if (v != null && v !== 0) {
-      const yv = y(v), yb = y(0), x = cx - bw / 2, r = Math.min(4, Math.abs(yv - yb)), up = v > 0, k = up ? 1 : -1;
-      bar = svg('path', {d: `M${x},${yb}V${yv + k * r}Q${x},${yv} ${x + r},${yv}H${x + bw - r}Q${x + bw},${yv} ${x + bw},${yv + k * r}V${yb}Z`, fill: up ? 'var(--more)' : 'var(--less)'});
-      s.append(bar);
+      const yv = y(v), yb = y(0), x = cx - bw / 2, r = Math.min(4, Math.abs(yv - yb)), k = v > 0 ? 1 : -1;
+      s.append(svg('path', {d: `M${x},${yb}V${yv + k * r}Q${x},${yv} ${x + r},${yv}H${x + bw - r}Q${x + bw},${yv} ${x + bw},${yv + k * r}V${yb}Z`, fill: v > 0 ? 'var(--red)' : 'var(--green)'}));
     }
-    if (v != null) s.append(svg('text', {x: cx, y: v >= 0 ? y(v) - 5 : y(v) + 13, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--ink2)'}, v === 0 ? '0' : signed(m.unit === '%' ? Math.round(v) : v, m.unit)));
-    const label = v == null ? 'no figure yet' : (v === 0 ? 'no difference' : signed(m.unit === '%' ? Math.round(v) : v, m.unit));
-    const hit = svg('rect', {class: 'hit', x: x0, y: mg.t, width: band, height: ih, fill: 'transparent', tabindex: 0, role: 'img',
-      'aria-label': `${m.label}, issue ${p.upstream}: with memory ${m.fmt(p.memory[m.key])}, without ${m.fmt(p.baseline[m.key])}, ${label}`});
-    const rows = [['with memory', m.fmt(p.memory[m.key])], ['without', m.fmt(p.baseline[m.key])]];
-    const on = (x, yy) => { if (bar) bar.style.filter = 'brightness(1.15)'; showTip(x, yy, m.label + ' · #' + p.upstream, label, rows); };
-    const off = () => { if (bar) bar.style.filter = ''; hideTip(); };
-    hit.addEventListener('pointermove', e => on(e.clientX, e.clientY));
-    hit.addEventListener('pointerleave', off);
-    hit.addEventListener('focus', () => { const b = hit.getBoundingClientRect(); on(b.left + b.width / 2, b.top + b.height / 2); });
-    hit.addEventListener('blur', off);
-    s.append(hit);
+    if (v != null) s.append(svg('text', {class: 'v', x: cx + bw / 2 + 8, y: y(v / 2) + 4.5, 'font-size': 14}, (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%'));
+    const a = svg('a', {href: '#issue-' + p.upstream, 'aria-label': `Issue ${p.upstream}: ${m.fmt(p.memory.cost)} with memory, ${m.fmt(p.baseline.cost)} without`});
+    a.append(svg('text', {x: cx, y: H - 7, 'text-anchor': 'middle', 'font-size': 12.5, 'text-decoration': 'underline'}, '#' + p.upstream));
+    s.append(a);
   });
-  return s;
+  const wrap = el('div', {class: 'scroll'}); wrap.append(s); box.append(wrap);
 }
-// Each chart is drawn at its card's real width, so text keeps its size on a
-// narrow screen; the charts are redrawn when the window changes width.
-const charts = document.getElementById('charts');
-const shown = METRICS.filter(m => D.pairs.some(p => both(p, m.key)));
-const figures = shown.map(m => {
-  const fig = el('figure', {class: 'card'});
-  const cap = el('figcaption', {}, m.label); cap.append(el('span', {}, (m.unit === '%' ? 'difference in percent' : 'difference in count') + ' · ' + m.hint));
-  const holder = el('div'); fig.append(cap, holder); charts.append(fig);
-  return {m, holder};
-});
-let drawnAt = 0;
-function drawCharts() {
-  if (!figures.length) return;
-  const w = Math.max(240, Math.floor(figures[0].holder.clientWidth));
-  if (w === drawnAt) return;
-  drawnAt = w; hideTip();
-  for (const f of figures) f.holder.replaceChildren(chart(f.m, w));
-}
-drawCharts();
-addEventListener('resize', drawCharts);
 
-// ---- table of every issue
-const pairsTable = document.getElementById('pairs');
-const COLS = [['Cost', 'cost', money], ['Input tokens', 'input', compact], ['Time to last verdict', 'seconds', dur],
-  ['Failed calls', 'failed', plain], ['Review rounds', 'reviews', plain], ['Fix runs', 'fixes', plain]];
+// ---- how the agents reached memory
+if (D.setup && D.setup.length) {
+  $('setup-section').hidden = false;
+  const arrow = () => { const a = el('div', {class: 'arrow', 'aria-hidden': 'true'}); const s = svg('svg', {viewBox: '0 0 34 20'});
+    s.append(svg('path', {d: 'M2 10H30M23 4l7 6-7 6', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})); a.append(s); return a; };
+  D.setup.forEach((b, i) => {
+    if (i) $('setup').append(arrow());
+    const box = el('div', {class: 'box'}); const h = el('h3'); h.append(link(b.url, b.name)); if (b.tag) box.append(el('span', {class: 'tag'}, b.tag)); box.append(h, el('p', {}, b.text)); $('setup').append(box);
+  });
+}
+
+// ---- issue by issue
+const verdictKind = v => !v ? null : /^approved/.test(v) ? ['ok', 'approved'] : /^changes requested/.test(v) ? ['chg', 'changes requested'] : ['com', 'comments only'];
 {
-  const head = el('tr'); head.append(el('th', {scope: 'col'}, 'Issue'));
-  for (const [name] of COLS) head.append(el('th', {scope: 'col'}, name));
-  head.append(el('th', {scope: 'col', class: 'text'}, 'Last review verdict'), el('th', {scope: 'col', class: 'text'}, 'Where'));
-  const thead = el('thead'); thead.append(head); pairsTable.append(thead);
-  const body = el('tbody');
-  for (const p of D.pairs) {
-    const tr = el('tr'); const first = el('td'); first.append(link(p.upstream_url, '#' + p.upstream));
-    if (D.setups && setups.length > 1) first.append(el('span', {class: 'badge under'}, p.setup === 1 ? 'first instructions' : 'revised instructions'));
-    tr.append(first);
-    for (const [, key, fmt] of COLS) tr.append(el('td', {}, fmt(p.memory[key]) + ' / ' + fmt(p.baseline[key])));
-    tr.append(el('td', {class: 'text'}, (p.memory.verdict || none) + ' / ' + (p.baseline.verdict || none)));
-    const where = el('td', {class: 'text'});
-    where.append('with memory: ', link(p.memory.issue, 'issue'), ', ', link(p.memory.pr, 'fix'), el('br'), 'without: ', link(p.baseline.issue, 'issue'), ', ', link(p.baseline.pr, 'fix'));
-    tr.append(where); body.append(tr);
+  const key = $('key');
+  const k = (node, text) => { const s = el('span'); s.append(node, document.createTextNode(text)); key.append(s); };
+  k(el('i', {class: 'mem'}), 'with memory'); k(el('i', {class: 'basec'}), 'without memory');
+  k(el('span', {class: 'dot ok'}), 'approved'); k(el('span', {class: 'dot chg'}), 'changes requested'); k(el('span', {class: 'dot com'}), 'comments only, so a person decides');
+  const rows = $('rows');
+  const head = el('div', {class: 'rh'});
+  for (const t of ['Issue', ...METRICS.map(m => m.label), 'Last review verdict · fix rounds', 'Open']) head.append(el('div', {}, t));
+  rows.append(head);
+  const tops = {}; for (const m of METRICS) tops[m.key] = Math.max(...D.pairs.flatMap(p => [p.memory[m.key] || 0, p.baseline[m.key] || 0]));
+  const rounds = {one: 1, two: 2, three: 3};
+  D.pairs.forEach((p, i) => {
+    if (setups.length > 1 && (i === 0 || p.setup !== D.pairs[i - 1].setup)) rows.append(el('div', {class: 'grp'}, setupName(p.setup).replace(/^./, c => c.toUpperCase())));
+    const r = el('div', {class: 'r', id: 'issue-' + p.upstream});
+    const iss = el('div', {class: 'iss'}); iss.append(link(p.upstream_url, '#' + p.upstream), el('div', {}, p.title)); r.append(iss);
+    for (const m of METRICS) {
+      const v = diff(p, m);
+      const pc = el('div', {class: 'pc', tabindex: 0, role: 'img', 'aria-label': `${m.label}: ${m.fmt(p.memory[m.key])} with memory, ${m.fmt(p.baseline[m.key])} without`});
+      pc.append(delta(v, m.unit));
+      for (const [sideKey, cls] of [['memory', 'mem'], ['baseline', 'basec']]) {
+        const b = el('div', {class: 'pb'}); const bar = el('i', {class: cls});
+        bar.style.width = 'calc((100% - 62px) * ' + ((p[sideKey][m.key] || 0) / tops[m.key]).toFixed(4) + ')';
+        b.append(bar, el('span', {class: 'num'}, m.fmt(p[sideKey][m.key]))); pc.append(b);
+      }
+      tipOn(pc, () => [m.label + ' · #' + p.upstream, v == null ? none : v === 0 ? 'no difference' : (v > 0 ? '+' : '−') + Math.abs(v) + m.unit + ' with memory',
+        [['with memory', m.fmt(p.memory[m.key])], ['without', m.fmt(p.baseline[m.key])]]]);
+      r.append(pc);
+    }
+    const vd = el('div', {class: 'vd'}), lk = el('div', {class: 'lk'});
+    for (const [sideKey, cls, name] of [['memory', 'mem', 'With memory'], ['baseline', 'basec', 'Without memory']]) {
+      const s = p[sideKey], kind = verdictKind(s.verdict), line = el('div', {title: name + ': ' + (s.verdict || 'no verdict')});
+      line.append(el('span', {class: 'side ' + cls, 'aria-hidden': 'true'}));
+      if (kind) {
+        const fix = /after (\w+) fix round/.exec(s.verdict), nfix = fix && rounds[fix[1]];
+        line.append(el('span', {class: 'dot ' + kind[0], 'aria-hidden': 'true'}), el('span', {}, kind[1] + (nfix ? ` · ${nfix} fix` + (nfix > 1 ? 'es' : '') : '')));
+      } else line.append(el('span', {}, none));
+      vd.append(line);
+      const l = el('div'); l.append(el('span', {class: 'side ' + cls, 'aria-hidden': 'true'}));
+      const a = link(s.issue, 'issue'), b = link(s.pr, 'fix'); a.setAttribute('aria-label', name + ': issue'); b.setAttribute('aria-label', name + ': pull request with the fix');
+      l.append(a, b); lk.append(l);
+    }
+    r.append(vd, lk); rows.append(r);
+  });
+}
+
+// ---- where the saving came from: one dot per review run
+if (D.reviews && D.reviews.length) {
+  $('review-section').hidden = false;
+  const inGroup = r => r.side === 'memory' && r.setup === latest;
+  const groups = [
+    {name: 'With memory', sub: setupName(latest), runs: D.reviews.filter(inGroup)},
+    {name: 'Every other review', sub: 'without memory, or with the ' + (setupName(Math.min(...setups)) || 'first instructions'), runs: D.reviews.filter(r => !inGroup(r))},
+  ];
+  const files = g => g.runs.filter(r => r.files).length;
+  $('review-sub').textContent = 'The review agent’s main agent hands each of its sub-agents a brief. One review with memory wrote each brief to a file, sent a short pointer and saved that as a lesson. '
+    + (files(groups[0]) === groups[0].runs.length ? 'All ' : files(groups[0]) + ' of the ') + groups[0].runs.length + ' later reviews with memory did the same, against '
+    + files(groups[1]) + ' of the other ' + groups[1].runs.length + '.';
+  const W = 1160, L = 250, R = 24, rowH = 122, T = 40, H = T + rowH * groups.length + 44;
+  const top = Math.ceil(Math.max(...D.reviews.map(r => r.tokens)) / 10000) * 10000, x = v => L + (W - L - R) * v / top;
+  const s = svg('svg', {viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Output tokens written by the review agent’s main agent, one dot per review run'});
+  // legend
+  let lx = L;
+  for (const [fill, label] of [[true, 'brief written to a file'], [false, 'brief pasted into the request']]) {
+    s.append(svg('circle', {cx: lx + 7, cy: 14, r: 6.5, fill: fill ? 'var(--muted)' : 'var(--panel)', stroke: 'var(--muted)', 'stroke-width': 2.5}));
+    s.append(svg('text', {x: lx + 20, y: 18.5, 'font-size': 13}, label)); lx += 190;
   }
-  pairsTable.append(body);
+  for (let t = 0; t <= top; t += 10000) {
+    s.append(svg('line', {x1: x(t), x2: x(t), y1: T, y2: H - 40, stroke: 'var(--grid)', 'stroke-width': 1}));
+    s.append(svg('text', {x: x(t), y: H - 24, 'text-anchor': 'middle', 'font-size': 12}, t ? t / 1000 + 'k' : '0'));
+  }
+  s.append(svg('text', {x: W - R, y: H - 6, 'text-anchor': 'end', 'font-size': 12}, 'output tokens written by the main agent in one review'));
+  groups.forEach((g, gi) => {
+    const cy = T + rowH * gi + rowH / 2;
+    if (gi) s.append(svg('line', {x1: 0, x2: W, y1: T + rowH * gi, y2: T + rowH * gi, stroke: 'var(--grid)', 'stroke-width': 1}));
+    s.append(svg('text', {class: 'lab', x: 0, y: cy - 6, 'font-size': 14.5}, g.name + ' · ' + g.runs.length + ' reviews'));
+    s.append(svg('text', {x: 0, y: cy + 12, 'font-size': 12}, g.sub));
+    const med = median(g.runs.map(r => r.tokens));
+    s.append(svg('line', {x1: x(med), x2: x(med), y1: cy - rowH / 2 + 10, y2: cy + rowH / 2 - 4, stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '4 3'}));
+    const medLabel = svg('text', {class: 'lab med', id: 'median-' + gi, x: x(med) + 7, y: cy + rowH / 2 - 7, 'font-size': 12.5}, 'median ' + thousands(med));
+    const placed = [], rad = 7.5;
+    for (const r of [...g.runs].sort((a, b) => a.tokens - b.tokens)) {
+      const px = x(r.tokens); let py = cy;
+      for (const off of [0, 17, -17, 34, -34]) { py = cy + off; if (!placed.some(q => Math.hypot(q[0] - px, q[1] - py) < rad * 2 + 2)) break; }
+      placed.push([px, py]);
+      const col = r.side === 'memory' ? 'var(--mem)' : 'var(--base)';
+      const a = svg('a', {href: r.url || '#', rel: 'noopener', 'aria-label': `Review ${r.round} of issue ${r.issue}, ${r.side === 'memory' ? 'with' : 'without'} memory: ${thousands(r.tokens)} output tokens, brief ${r.files ? 'written to a file' : 'pasted into the request'}`});
+      a.append(svg('circle', {cx: px, cy: py, r: rad - 1.25, fill: r.files ? col : 'var(--panel)', stroke: col, 'stroke-width': 2.5}));
+      tipOn(a, () => ['#' + r.issue + ' · review ' + r.round + ' · ' + (r.side === 'memory' ? 'with memory' : 'without memory'), thousands(r.tokens) + ' output tokens',
+        [['briefs', r.files ? 'written to files' : 'pasted into the request'], ['main agent’s time', dur(r.seconds)]]]);
+      s.append(a);
+    }
+    s.append(medLabel);
+  });
+  $('strip').append(s);
+}
+
+// ---- what the runs showed
+if (D.findings && D.findings.length) {
+  $('findings-section').hidden = false;
+  if (D.findings.length === 5) $('findings').classList.add('five');
+  for (const f of D.findings) {
+    const c = el('div', {class: 'card f'}); if (f.head) c.append(el('h3', {}, f.head)); c.append(el('p', {}, f.text));
+    if ((f.links || []).length) { const ch = el('div', {class: 'chips'}); for (const l of f.links) ch.append(link(l.url, l.label)); c.append(ch); }
+    $('findings').append(c);
+  }
+}
+
+// ---- what came of it
+if (D.after && D.after.length) {
+  $('after-section').hidden = false;
+  for (const t of D.after) {
+    const c = el('div', {class: 'card track2'}); c.append(el('h3', {}, t.title)); const steps = el('div', {class: 'steps'});
+    for (const st of t.steps) { const d = el('div', {class: st.done ? 'st done' : 'st'}); if (st.when) d.append(el('time', {}, st.when)); d.append(link(st.url, st.label)); steps.append(d); }
+    c.append(steps); $('after').append(c);
+  }
 }
 
 // ---- problems that agents had already met
 if (D.problems && D.problems.rows && D.problems.rows.length) {
-  document.getElementById('problems-section').hidden = false;
-  document.getElementById('problems-intro').textContent = D.problems.intro || '';
-  // One column per issue: the count with memory, then the count without it, as
-  // in the table of every issue. A dot marks a lesson that was already in memory.
+  $('problems-section').hidden = false;
+  $('problems-sum').textContent = D.problems.rows.length + ' problems across ' + D.problems.issues.length + ' issues';
+  $('problems-intro').textContent = D.problems.intro || '';
   const dot = () => el('span', {class: 'known', role: 'img', 'aria-label': 'lesson already in memory', title: 'A lesson about this problem was already in memory'}, '●');
-  const key = document.getElementById('problems-key');
-  key.append('Each cell shows how often the runs with memory hit the problem, then how often the runs without it did. ', dot(),
+  $('problems-key').append('Each cell shows how often the runs with memory hit the problem, then how often the runs without it did. ', dot(),
     'marks a problem that a lesson already described when the issue started.');
-  const t = document.getElementById('problems');
-  // the name sits in a block of its own so a narrow screen can cap its width
+  const t = $('problems');
   const nameCell = text => { const td = el('td', {class: 'text'}); td.append(el('div', {class: 'name'}, text)); return td; };
   const last = D.problems.issues[D.problems.issues.length - 1];
   const head = el('tr'); head.append(el('th', {scope: 'col', class: 'text'}, 'Problem'));
@@ -312,11 +513,11 @@ if (D.problems && D.problems.rows && D.problems.rows.length) {
     const tr = el('tr'); tr.append(nameCell(row.problem));
     for (const issue of D.problems.issues) {
       const c = (row.cells || {})[String(issue)] || {};
-      const td = el('td');
+      const td = el('td', {class: 'pcell num'});
       if (c.memory == null && c.baseline == null) td.textContent = none;
       else {
         if (c.lesson) td.append(dot());
-        td.append((c.memory == null ? none : c.memory) + ' / ' + (c.baseline == null ? none : c.baseline));
+        td.append(el('b', {}, c.memory == null ? none : String(c.memory)), ' / ' + (c.baseline == null ? none : c.baseline));
       }
       tr.append(td);
     }
@@ -325,7 +526,7 @@ if (D.problems && D.problems.rows && D.problems.rows.length) {
   }
   for (const row of D.problems.asides || []) {
     const tr = el('tr', {class: 'aside'}); tr.append(nameCell(row.problem));
-    for (const issue of D.problems.issues) tr.append(el('td', {}, (row.cells || {})[String(issue)] || none));
+    for (const issue of D.problems.issues) tr.append(el('td', {class: 'num'}, (row.cells || {})[String(issue)] || none));
     tr.append(el('td', {class: 'text'}, ''));
     body.append(tr);
   }
@@ -333,14 +534,13 @@ if (D.problems && D.problems.rows && D.problems.rows.length) {
 }
 
 // ---- run by run
-const details = document.getElementById('details');
 const RUN_COLS = [['Time', 'seconds', dur], ['Cost', 'cost', money], ['Input tokens', 'input', compact], ['Failed', 'failed', plain]];
 for (const p of D.pairs) {
-  const d = el('details', {class: 'card'}); const sm = el('summary', {}, '#' + p.upstream + ' ');
-  sm.append(el('span', {class: 'sub'}, p.title)); d.append(sm);
+  const d = el('details', {class: 'card'}); const sm = el('summary', {}, '#' + p.upstream + ' run by run');
+  sm.append(el('span', {class: 'sum'}, p.title)); d.append(sm);
   if (p.notes.length) { const ul = el('ul'); for (const n of p.notes) ul.append(el('li', {}, n)); d.append(ul); }
   const wrap = el('div', {class: 'scroll'}); const t = el('table');
-  const top = el('tr'); top.append(el('th', {scope: 'col', rowspan: 2}, 'Agent run'), el('th', {scope: 'colgroup', colspan: RUN_COLS.length + 2, class: 'group'}, 'With memory'), el('th', {scope: 'colgroup', colspan: RUN_COLS.length + 1, class: 'group'}, 'Without'));
+  const top = el('tr'); top.append(el('th', {scope: 'col', rowspan: 2}, 'Agent run'), el('th', {scope: 'colgroup', colspan: RUN_COLS.length + 2, class: 'group'}, 'With memory'), el('th', {scope: 'colgroup', colspan: RUN_COLS.length + 1, class: 'group'}, 'Without memory'));
   const second = el('tr');
   for (const sideName of ['memory', 'baseline']) {
     for (const [name] of RUN_COLS) second.append(el('th', {scope: 'col'}, name));
@@ -352,29 +552,28 @@ for (const p of D.pairs) {
   const addRow = (name, a, b, aside) => {
     const tr = el('tr', aside ? {class: 'aside'} : {}); tr.append(el('td', {}, name));
     for (const [sideName, r] of [['memory', a], ['baseline', b]]) {
-      for (const [, key, fmt] of RUN_COLS) tr.append(el('td', {}, r ? fmt(r[key]) : none));
-      if (sideName === 'memory') tr.append(el('td', {}, r ? plain(r.memory_calls) : none));
+      for (const [, key, fmt] of RUN_COLS) tr.append(el('td', {class: 'num'}, r ? fmt(r[key]) : none));
+      if (sideName === 'memory') tr.append(el('td', {class: 'num'}, r ? plain(r.memory_calls) : none));
       const cell = el('td'); if (r && r.url) cell.append(link(r.url, 'open')); else cell.textContent = none; tr.append(cell);
     }
     body.append(tr);
   };
-  const rows = Math.max(p.memory.runs.length, p.baseline.runs.length);
-  for (let i = 0; i < rows; i++) {
+  const n = Math.max(p.memory.runs.length, p.baseline.runs.length);
+  for (let i = 0; i < n; i++) {
     const a = p.memory.runs[i], b = p.baseline.runs[i];
     const an = a && a.agent, bn = b && b.agent;
     addRow(an && bn && an !== bn ? an + ' / ' + bn : (an || bn || ''), a, b, false);
   }
   if (p.memory.retro || p.baseline.retro) addRow('retro, once the pull request was merged or closed (not counted)', p.memory.retro, p.baseline.retro, true);
-  t.append(body); wrap.append(t); d.append(wrap); details.append(d);
+  t.append(body); wrap.append(t); d.append(wrap); $('details').append(d);
 }
 
 // ---- notes and footer
-const notes = document.getElementById('notes');
-for (const [k, text] of Object.entries(D.setups || {})) notes.append(el('li', {}, (k === '1' ? 'First instructions: ' : 'Revised instructions: ') + text));
-for (const n of D.notes) notes.append(el('li', {}, n));
-const footer = document.getElementById('footer');
-footer.append('Built from the run records on ' + D.updated + '. ');
-if (D.repos.memory) footer.append(link(D.repos.memory, 'Repository with memory'), ' · ');
+for (const [k, text] of Object.entries(D.setups || {})) $('notes').append(el('li', {}, (k === '1' ? 'First memory instructions: ' : 'Revised memory instructions: ') + text));
+for (const n of D.notes) $('notes').append(el('li', {}, n));
+const footer = $('footer');
+footer.append(el('span', {}, 'Built from the run records on ' + D.updated + '.'));
+if (D.repos.memory) footer.append(link(D.repos.memory, 'Repository with memory'));
 if (D.repos.baseline) footer.append(link(D.repos.baseline, 'Repository without memory'));
 </script>
 </body>

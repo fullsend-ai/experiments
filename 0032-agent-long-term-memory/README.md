@@ -12,7 +12,11 @@ topics:
 
 Date: 2026-11-24
 
-We gave fullsend's stock agents a shared long-term memory in one test repository, and ran the same seven bug reports in a second repository that was the same except for memory. With memory instructions revised after the first two issues, every one of the next five issues cost less and reached its last review verdict sooner with memory: in total 26% less cost and 31% less time. Most of the saving came from agents reusing a few workarounds that earlier runs had recorded. Two of those workarounds are changes fullsend can make without memory, and one of them has already landed. The comparison is small: one run per side per issue.
+We gave fullsend's stock agents a shared long-term memory in one test repository, and ran the same seven bug reports in a second repository that was the same except for memory. With memory instructions revised after the first two issues, every one of the next five issues cost less and reached its last review verdict sooner with memory: in total 26% less cost and 31% less time. Most of the saving came from agents reusing a few workarounds that earlier runs had recorded. Two of those workarounds are changes fullsend can make without memory, and both have since landed. The comparison is small: one run per side per issue.
+
+![The totals for the five issues run under the revised memory instructions: 26% less cost, 31% less time and 17 failed tool calls against 40 with memory. Below the totals, the cost difference for each of the seven issues.](results.png)
+
+A still of the top of [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html), which draws the result, the path from the agents to memory, each issue and every review run.
 
 ## Hypothesis
 
@@ -29,7 +33,8 @@ Each side merged its own fixes, so the code drifted apart a little over the expe
 
 **Memory.** A [recalld](https://github.com/calebevans/recalld) 2.2.0 store set up only for this experiment, reached only through a small gateway built for it:
 
-- Agents get seven tools: five to search and read lessons, `store_memory` to save one, and `reinforce_memory` to rate one they used.
+- The store ran on one virtual machine with no public address, and it had no backup and no copy anywhere else. recalld is an open source memory server.
+- Agents get seven MCP tools: five to search and read lessons, `store_memory` to save one, and `reinforce_memory` to rate one they used.
 - Each agent run identifies itself with its own GitHub App token: the gateway asks GitHub which repository and which of fullsend's apps the token belongs to, so agents need no other secret.
 - Every read and write is pinned to the caller's repository.
 - Saves are held until a recording workflow in the memory repository confirms the run finished. The gateway accepts that workflow's writes only with its GitHub Actions identity token. Text that looks like a credential is refused.
@@ -95,7 +100,7 @@ The one review without memory that used files [found the technique on its own](h
 
 Memory paid for itself in this setup, mostly by spreading a handful of workarounds that earlier runs had recorded. The result supports offering memory as an opt-in per repository, and it points to two changes that are worth making whether or not memory is adopted:
 
-- **Have the review orchestrator brief its sub-agents through files.** In these runs, the reviews that did so had an orchestrator that wrote about 70% fewer output tokens (median 14,694 against 50,248). The one review without memory that did it wrote about half as many as the median. Those reviews also finished sooner, but they skipped other known problems too, so the time saved cannot be credited to this change alone.
+- **Have the review orchestrator brief its sub-agents through files.** In these runs, the reviews that did so had an orchestrator that wrote about 70% fewer output tokens (median 14,694 against 50,248). The one review without memory that did it wrote about half as many as the median. Those reviews also finished sooner, but they skipped other known problems too, so the time saved cannot be credited to this change alone. The change has since landed for every fullsend review. [agents#2245](https://github.com/fullsend-ai/agents/issues/2245) reported the cost, and [agents#2485](https://github.com/fullsend-ai/agents/pull/2485) merged the fix on 16 December 2026.
 - **Fix what the sandbox breaks instead of working around it.** The six sandbox-only test failures are fixed upstream ([#9832](https://github.com/fullsend-ai/fullsend/issues/9832), fixed in [#9834](https://github.com/fullsend-ai/fullsend/pull/9834)).
 
 If fullsend offers memory, this experiment suggests five rules:
@@ -122,9 +127,10 @@ If fullsend offers memory, this experiment suggests five rules:
 | [RESULTS.md](RESULTS.md) | Per-issue results, the review comparison, known problems, retros, and the memory instructions |
 | [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data) | One JSON file per issue, with every run's tokens, cost, job time, tool calls, failed calls and memory calls; [review-runs.json](data/review-runs.json) with the review orchestrator's figures for all 27 review runs; [known-problems.json](data/known-problems.json) with each problem, the lessons that describe it, and every matching command |
 | [timelines.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/timelines.html) | Each issue's two pipelines side by side, drawn from the GitHub record and [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data): one figure for all issues, and one per issue with each run's memory calls, known problems and retro |
-| [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html) | The figures in [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data) as charts and tables |
+| [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html) | The result as pictures, drawn from [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data): the totals, the path from the agents to memory, each issue's two copies measure by measure, one dot per review run, what came of it, and a table of every number |
+| [results.png](results.png) | A still of the top of results.html |
 | [timelines.png](timelines.png) | A still of the first figure in timelines.html |
 
-GitHub shows the two HTML files only as source: download them, or open them from a clone, in a browser.
+GitHub shows the two HTML files only as source: download them, or open them from a clone, in a browser. Keep the two files in one folder, because each page links to the other.
 
 The run transcripts behind these figures are in each run's artifacts on GitHub, which expire after 90 days, in February 2027.

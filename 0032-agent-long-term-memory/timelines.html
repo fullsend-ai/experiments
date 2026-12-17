@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8YA6nwkYMz8GfZTXfpnGGB2bEbmV+kYCRtsXpMtXYaw='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Seven issues, with and without memory</title>
 <style>:root{--bg:#f4f6f9;--panel:#fff;--ink:#16202c;--muted:#5b6878;--rule:#d8dee6;--grid:#e6eaf0;--line:#9aa5b4;
 --purple:#7b4bd6;--orange:#d9731a;--slate:#5b6b80;--blue:#2f63d0;--teal:#11897f;--cyan:#1a95bd;--olive:#7d8f1e;--pink:#c03f7d;
@@ -137,8 +137,29 @@ ol.flow2 time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12.
 #now b{color:var(--muted);font-weight:500;margin-right:8px;font-variant-numeric:tabular-nums}
 @media (max-width:640px){h1{font-size:24px}.wrap{padding:16px 16px 24px}body{padding-bottom:128px}#bar .in{grid-template-columns:auto 1fr}#clockbox{grid-column:2;grid-row:1;justify-self:end}.scrubwrap{grid-column:1/-1}}
 #bar.nosteps #prev,#bar.nosteps #next{display:none}
+
+:root{--hero:#101a26;--herorule:#2a3848}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hero:#161d27;--herorule:#2b3542}}
+:root[data-theme="dark"]{--hero:#161d27;--herorule:#2b3542}
+.top{background:var(--hero);color:#eef3f9;border-bottom:1px solid var(--herorule)}
+.top .in{max-width:1300px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px}
+.top .brand{font-weight:650;margin-right:auto}
+.top a{text-decoration:none;color:#a9b6c6;padding:4px 10px;border-radius:999px}
+.top a:hover{color:#eef3f9}
+.top a[aria-current]{background:#4dbfe6;color:#fff}
+.wrap>header{background:var(--hero);border-radius:16px;padding:26px 28px 22px;--ink:#eef3f9;--muted:#a9b6c6;--green:#43c47a;--red:#f06464;--rule:var(--herorule);--panel:rgba(255,255,255,.06);--hlink:#f2b705;color:var(--ink)}
+.wrap>header h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.02em;margin:6px 0 10px}
+.wrap>header .lede{font-size:16px}
+.wrap>header a{color:inherit}
+.wrap>header .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.wrap>header .stat{border:1px solid var(--herorule);border-radius:12px;padding:12px 14px;background:rgba(255,255,255,.03)}
+.wrap>header .stat b{font-size:30px;letter-spacing:-.02em;line-height:1.1;color:var(--ink)}
+.wrap>header .stat.good b{color:var(--green)}.wrap>header .stat.bad b{color:var(--red)}
+.wrap>header .stat span{display:block;margin-top:5px;font-size:13px}
+.wrap>header .how{margin-top:16px}
+@media print{.top{display:none}}
 </style></head>
-<body><div id="tip" role="tooltip"></div>
+<body><nav class="top" aria-label="This experiment"><div class="in"><span class="brand">Experiment 32 · agent memory</span><a href="https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/README.md">Write-up</a><a href="results.html">Results</a><a href="timelines.html" aria-current="page">Timelines</a><a href="https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data">Data</a></div></nav><div id="tip" role="tooltip"></div>
 <main class="wrap">
 <header>
   <p class="eyebrow"><a href="README.md" target="_blank" rel="noopener">Experiment 32</a> · runs from 22 to 24 Nov 2026 · <a href="https://github.com/ascerra/fullsend-memory-poc" target="_blank" rel="noopener">repository with memory</a> · <a href="https://github.com/ascerra/fullsend-memory-poc-baseline" target="_blank" rel="noopener">repository without memory</a> · every copy is timed from its own issue</p>
