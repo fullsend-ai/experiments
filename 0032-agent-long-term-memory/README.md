@@ -14,9 +14,9 @@ Date: 2026-11-24
 
 We gave fullsend's stock agents a shared long-term memory in one test repository, and ran the same seven bug reports in a second repository that was the same except for memory. With memory instructions revised after the first two issues, every one of the next five issues cost less and reached its last review verdict sooner with memory: in total 26% less cost and 31% less time. Most of the saving came from agents reusing a few workarounds that earlier runs had recorded. Two of those workarounds are changes fullsend can make without memory, and both have since landed. The comparison is small: one run per side per issue.
 
-![The totals for the five issues run under the revised memory instructions: 26% less cost, 31% less time and 17 failed tool calls against 40 with memory. Below the totals, the cost difference for each of the seven issues.](results.png)
+![The totals for the five issues run under the revised memory instructions: 26% less cost, 31% less time and 17 failed tool calls against 40 with memory.](results.png)
 
-A still of the top of [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html), which draws the result, the path from the agents to memory, each issue and every review run.
+A still of the top of [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html), which draws the result, the path from the agents to memory, each issue, every review run and every known problem an agent hit.
 
 ## Hypothesis
 
@@ -127,7 +127,7 @@ If fullsend offers memory, this experiment suggests five rules:
 | [RESULTS.md](RESULTS.md) | Per-issue results, the review comparison, known problems, retros, and the memory instructions |
 | [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data) | One JSON file per issue, with every run's tokens, cost, job time, tool calls, failed calls and memory calls; [review-runs.json](data/review-runs.json) with the review orchestrator's figures for all 27 review runs; [known-problems.json](data/known-problems.json) with each problem, the lessons that describe it, and every matching command |
 | [timelines.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/timelines.html) | Each issue's two pipelines side by side, drawn from the GitHub record and [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data): one figure for all issues, and one per issue with each run's memory calls, known problems and retro |
-| [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html) | The result as pictures, drawn from [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data): the totals, the path from the agents to memory, each issue's two copies measure by measure, one dot per review run, what came of it, and a table of every number |
+| [results.html](https://github.com/fullsend-ai/experiments/blob/main/0032-agent-long-term-memory/results.html) | The result as pictures, drawn from [data/](https://github.com/fullsend-ai/experiments/tree/main/0032-agent-long-term-memory/data): the totals, the path from the agents to memory, each issue's two copies measure by measure, one dot per review run, one square per known problem an agent hit, what came of it, and a table of every run |
 | [results.png](results.png) | A still of the top of results.html |
 | [timelines.png](timelines.png) | A still of the first figure in timelines.html |
 
